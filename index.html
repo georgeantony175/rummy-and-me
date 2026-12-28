@@ -66,7 +66,7 @@ body{background:radial-gradient(ellipse at 50% 12%,#4a2f26,#241719 55%,var(--fel
 .live.deck,.stack.live .card:last-child{animation:hint 1.5s ease-in-out infinite}
 @keyframes hint{50%{filter:brightness(1.12) drop-shadow(0 0 9px var(--gold))}}
 .fan{position:relative;isolation:isolate;margin:4px calc(-12px / var(--z,1)) 0}
-.fan .card{position:absolute;left:calc(50% - 28px);top:0;box-shadow:-2px 1px 6px #0008,inset 0 0 0 .5px #0003;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.fan .card{position:absolute;left:calc(50% - 28px);top:0;box-shadow:-2px 1px 6px #0008,inset 0 0 0 .5px #0003;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .fan .card[data-kind^=ok]{box-shadow:-2px 1px 5px #0007,inset 0 4px 0 #2fae62}
 .fan .card[data-kind~=fresh]{background:linear-gradient(135deg,#fff6d6,#ffe9a8)}
 .fan .card.sel{box-shadow:0 0 0 3px var(--gold),0 6px 12px #0008}
@@ -75,6 +75,12 @@ body{background:radial-gradient(ellipse at 50% 12%,#4a2f26,#241719 55%,var(--fel
 .clock b,.clock u{position:relative;font-size:15px;line-height:26px;white-space:nowrap}.clock u{text-decoration:none;font-weight:700;font-variant-numeric:tabular-nums;color:#fff}
 .clock.low i{background:#c0392b}
 .tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.tags .tag{background:var(--felt2);border-radius:8px;padding:4px 8px}.tags b{color:var(--ink);font-weight:600}
+.tags button.tag{font:inherit;font-size:12px;color:var(--dim);line-height:1.4}.tags button.tag.ok{color:var(--gold)}.tags button.tag[aria-pressed=true]{box-shadow:0 0 0 2px var(--gold)}
+.movebar button{font-size:18px;min-width:0;padding:11px 0}.movebar .alt{font-size:15px}.tools button{white-space:nowrap;font-size:14px;padding:11px 4px}.tools .keep[aria-pressed=true]{background:#2fae62;color:#05230f;box-shadow:none}
+.tip{text-align:center;margin:4px 0}
+.fan.sorting .card{transition:transform .16s ease-out}.fan.sorting .card.held{transition:none;box-shadow:0 0 0 2px var(--gold),0 14px 18px #000a}
+.bar{display:flex;gap:6px;align-items:center;background:var(--felt2);border:1.5px solid var(--gold);border-radius:12px;padding:6px;margin:0 0 6px;font-size:14px}.bar span,.bar .banner{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;margin:0;padding:4px 6px}.bar .banner{background:none;color:var(--ink);font-weight:600}.bar button:not(.banner){padding:8px 10px;white-space:nowrap}
+#addbtn[hidden]{display:none}.game #sizes:has(#addbtn:not([hidden])) button{padding:8px 3px;font-size:12.5px}.game #sizes #addbtn{box-shadow:inset 0 0 0 1.5px var(--gold);color:var(--gold)}
 #fx{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}#fx>i{position:absolute;width:100px;height:0}
 .still .live.deck,.still .stack.live .card:last-child{animation:none;filter:drop-shadow(0 0 7px var(--gold))}
 #sizes{flex-wrap:wrap}#sizes button{padding:6px 9px}#sizes #ai{margin-right:auto}#sizes #ai[aria-pressed=true]{background:#6fd3e8;color:#04262e}
@@ -100,18 +106,21 @@ html{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
 .dealing .turn-line b{font-size:0}.dealing .turn-line b::after{content:"Dealing the cards…";font-size:16px;color:#ffd36a}.shuffling .turn-line b::after{content:"Shuffling the deck…"}.dealing .piles .tag{visibility:hidden}
 .round-line{display:flex;justify-content:space-between;font-size:14px;color:var(--dim);margin:2px 0}.turn-line,.round-line,.clock{z-index:1}.turn-line,.round-line{position:relative}.turn-line{text-align:center;margin:2px 0 6px;min-height:22px}.turn-line.mine b{color:#ffd36a}
 .scene{position:relative;isolation:isolate;margin-top:4px}
-.room{position:absolute;left:0;right:0;top:-40px;height:calc(100% + 10px);background-size:cover;background-position:50% 0;-webkit-mask-image:linear-gradient(#0000,#000 20%,#000 60%,#0000 92%);mask-image:linear-gradient(#0000,#000 20%,#000 60%,#0000 92%)}
+.room{position:absolute;left:0;right:0;top:-40px;height:calc(100% + 10px)}.room i{position:absolute;inset:0;background-size:cover;background-position:50% 0;-webkit-mask-image:linear-gradient(#0000,#000 20%,#000 60%,#0000 92%);mask-image:linear-gradient(#0000,#000 20%,#000 60%,#0000 92%)}
+/* wider than the table: let the room run on and fade away at both sides */
+.room.wide{left:calc(var(--side)*-1);right:calc(var(--side)*-1);-webkit-mask-image:linear-gradient(90deg,#0000,#000 26%,#000 74%,#0000);mask-image:linear-gradient(90deg,#0000,#000 26%,#000 74%,#0000)}
 .person{position:absolute;transform-origin:50% 100%}
 .pic{position:absolute;inset:0;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite;animation-delay:var(--t)}
 .toon{display:block;width:100%;height:100%;overflow:visible}.toon .hd{transform-origin:60px 96px}.toon .blink{transform-box:fill-box;transform-origin:50% 60%}
 .toon .ft{transform:translateX(calc(var(--b)*4px))}.toon .fr{transform:translateX(calc(var(--b)*2.4px))}.toon .bk{transform:translateX(calc(var(--b)*-2.4px))}.toon .gaze{transform:translateX(calc(var(--b)*2.4px))}
-.pic .ft{animation:ft .4s ease-out}.pic .fr{animation:fr .4s ease-out}.pic .bk{animation:bk .4s ease-out}
+.turned .ft{animation:ft .4s ease-out}.turned .fr{animation:fr .4s ease-out}.turned .bk{animation:bk .4s ease-out}
 @keyframes ft{from{transform:translateX(calc(var(--a)*4px))}}@keyframes fr{from{transform:translateX(calc(var(--a)*2.4px))}}@keyframes bk{from{transform:translateX(calc(var(--a)*-2.4px))}}
-.pic .hd{animation:sway 5.2s ease-in-out infinite;animation-delay:var(--t)}.pic .blink{animation:blink 4.4s infinite;animation-delay:var(--t)}.pic .hands{animation:hands 3.1s ease-in-out infinite;animation-delay:var(--t)}
+/* Everyone breathes, which the graphics chip does alone. Nods and blinks need the processor, so they are taken in turns (see fidget). */
+.nod .hd{animation:sway 2.6s ease-in-out;animation-delay:var(--n)}.nod .hands{animation:hands 2.6s ease-in-out;animation-delay:var(--n)}.wink .blink{animation:blink .28s;animation-delay:var(--w)}
 .person.turn .hd{animation:ponder 1.8s ease-in-out infinite;animation-delay:var(--t)}.person.turn .brow{animation:brow 1.8s ease-in-out infinite;animation-delay:var(--t)}
-.asleep .hd{animation:doze 4s ease-in-out infinite;animation-delay:var(--t)}
-@keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}@keyframes ponder{0%,100%{transform:rotate(-5deg) translateY(1px)}50%{transform:rotate(5deg) translateY(-2px)}}@keyframes doze{0%,100%{transform:rotate(7deg) translateY(3px)}50%{transform:rotate(9deg) translateY(6px)}}
-@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}@keyframes hands{50%{transform:translateY(-2px)}}@keyframes brow{0%,60%,100%{transform:none}30%{transform:translateY(-4px)}}
+.asleep .hd{transform:rotate(8deg) translateY(4px)}.dealing .pic *{animation-play-state:paused}
+@keyframes sway{0%,100%{transform:none}28%{transform:rotate(-2.8deg)}72%{transform:rotate(2.8deg)}}@keyframes ponder{0%,100%{transform:rotate(-5deg) translateY(1px)}50%{transform:rotate(5deg) translateY(-2px)}}
+@keyframes blink{50%{transform:scaleY(.08)}}@keyframes hands{50%{transform:translateY(-2px)}}@keyframes brow{0%,60%,100%{transform:none}30%{transform:translateY(-4px)}}
 .person.turn::before{content:"";position:absolute;inset:-14% -30% 0;background:radial-gradient(circle,#ffd36ad0 8%,#ffb7364f 42%,#0000 68%);animation:halo 1.4s ease-in-out infinite;z-index:-1}
 .person.gone .pic{filter:saturate(.35) brightness(.55)}
 .zz{position:absolute;right:12%;top:4%;font-size:17px;color:#fff;animation:zz 2.6s ease-out infinite}
@@ -168,7 +177,7 @@ html{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
 </style>
 </head>
 <body>
-<div id="sizes" role="group" aria-label="AI assist, and text and card size"><button id="ai" type="button" aria-pressed="false">AI Assist: OFF</button><button id="tablebtn" type="button" class="ingame">Menu</button><button id="pointsbtn" type="button" class="ingame">Points</button><button id="logbtn" type="button" class="ingame">Card log</button><button data-size="1" aria-label="Normal size" style="font-size:13px">A</button><button data-size="1.2" aria-label="Large size" style="font-size:16px">A</button><button data-size="1.4" aria-label="Extra large size" style="font-size:19px">A</button></div>
+<div id="sizes" role="group" aria-label="AI assist, and text and card size"><button id="ai" type="button" aria-pressed="false">AI Assist: OFF</button><button id="tablebtn" type="button" class="ingame">Menu</button><button id="pointsbtn" type="button" class="ingame">Points</button><button id="logbtn" type="button" class="ingame">Card log</button><button class="ingame" id="addbtn" hidden aria-label="Add a player">+ Player</button><button data-size="1" aria-label="Normal size" style="font-size:13px">A</button><button data-size="1.2" aria-label="Large size" style="font-size:16px">A</button><button data-size="1.4" aria-label="Extra large size" style="font-size:19px">A</button></div>
 <div id="net" role="status" hidden>Reconnecting…</div>
 <div class="steady"><main id="app">Loading…</main></div>
 <div id="fx" aria-hidden="true"><i></i></div>
@@ -446,6 +455,25 @@ function layoutHand(previous, hand, tied, wild){
   return best(0, 0, null).out;
 }
 
+// The same fan once the player has moved groups. `front` groups are kept at the left; with `manual`, everything else
+// stays in the order it was put in, and only new cards look for their suit.
+function arrange(previous, hand, tied, wild, { manual = false, front = [] } = {}){
+  if (!manual && !front.length) return layoutHand(previous, hand, tied, wild);
+  const units = [], seen = new Set();
+  for (const id of [...previous.flat(), ...hand]){
+    if (!hand.includes(id)) continue;
+    const group = tied.find(t => t.includes(id)), suit = parse(id).suit, key = group || suit;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    units.push({ front: front.includes(group), cards: group ? weave(group, wild)[0]
+      : hand.filter(c => parse(c).suit === suit && !tied.some(t => t.includes(c))).sort((a, b) => parse(a).rank - parse(b).rank || a.localeCompare(b)) });
+  }
+  const left = units.filter(u => u.front).map(u => u.cards), rest = units.filter(u => !u.front).map(u => u.cards);
+  if (manual) return [...left, ...rest];
+  const mine = new Set(rest.flat()), only = g => g.filter(c => mine.has(c));
+  return [...left, ...layoutHand(previous.map(only).filter(g => g.length), only(hand), tied.filter(t => mine.has(t[0])), wild)];
+}
+
 /* ---------- game state ---------- */
 // The face a player picked for themselves: m1 to m5 or w1 to w5.
 const face = f => /^[mw][1-5]$/.test(f || '') ? { face:f } : {};
@@ -462,13 +490,19 @@ const hostId = s => {
   const people = s.players.filter(p => !p.bot && !p.left);
   return (people.find(p => p.id === s.host) || people[0])?.id;
 };
+const LEFT = 'Left the table', back = (s, id) => { s.gone = (s.gone || []).filter(g => g.id !== id); };
 const seated = s => s.players.filter(p => !p.left);
+// Everyone has gone home and only bots are left: whoever comes next can sit down and run the table.
+const deserted = s => !s.players.some(p => !p.bot && !p.left);
 const active = s => s.players.filter(p => !p.out && !p.left);
 const live = s => s.hand.seats.filter(id => !s.hand.done[id]);
 
 function deal(s, rnd){
   const seats = active(s).map(p => p.id);
   if (seats.length < 2) fail('You need at least 2 players. The table owner can add a player or a bot.');
+  if (s.handNo && seats.length >= 7 && s.settings.decks < 3 && seats.length > (s.hand?.seats.length || 0)){
+    s.settings.decks = 3; say(s, 'Now 7 or more players: 3 decks from this round.');
+  }
   const deck = shuffle(buildDeck(s.settings.decks, s.settings.jokersPerDeck), rnd);
   if (seats.length * 13 + 2 > deck.length) fail('Not enough cards. Choose more decks.');
   const hands = {}; seats.forEach(id => hands[id] = deck.splice(0, 13));
@@ -595,7 +629,7 @@ function removeSeat(s, p){
     h.hands[p.id] = h.hands[p.id].filter(c => c !== h.drawn.card);
     throwCard(h, p.id, h.drawn.card);
   }
-  h.done[p.id] = { points:0, why:'Left the table' };
+  h.done[p.id] = { points:0, why:LEFT };
   h.moves++;
   if (!checkLastStanding(s) && theirs) nextTurn(s);
 }
@@ -626,6 +660,14 @@ function apply(state, a, rnd = Math.random){
     if (s.phase === 'lobby' && !(s.blocked || []).includes(a.by) && seated(s).length < MAX_PLAYERS){
       addSeat(s, { id:a.by, name, ...face(a.face) });
       say(s, `${name} joined.`);
+      return s;
+    }
+    if (deserted(s)){
+      s.host = a.by; s.waiting = (s.waiting || []).filter(w => w.id !== a.by); s.blocked = (s.blocked || []).filter(x => x !== a.by);
+      const bots = s.players.filter(p => p.bot && !p.left && !p.out), bot = bots.find(p => s.hand?.seats.includes(p.id) && !s.hand.done[p.id]) || bots[0];
+      if (me){ back(s, me.id); me.left = false; me.name = name; Object.assign(me, face(a.face)); say(s, `${name} is back.`); }
+      else if (bot && s.phase !== 'lobby') reseat(s, bot, { id:a.by, name, ...face(a.face) });
+      else { addSeat(s, { id:a.by, name, ...face(a.face) }); say(s, `${name} joined.`); }
       return s;
     }
     // Game running, table full, or removed earlier: the owner decides.
@@ -668,6 +710,7 @@ function apply(state, a, rnd = Math.random){
     ownerOnly();
     const n = a.fill ? MAX_PLAYERS - seated(s).length : 1;
     for (let i = 0; i < n; i++) addSeat(s, newBot(s, a.level));
+    if (s.phase === 'playing' && n) say(s, n === 1 ? `${s.players[s.players.length - 1].name} joins next round.` : `${n} bots join next round.`);
     return s;
   }
   if (a.type === 'setBot'){
@@ -702,6 +745,7 @@ function apply(state, a, rnd = Math.random){
     s.waiting = s.waiting.filter(x => x !== w);
     if (a.type === 'decline') return s;
     const seat = a.seat && who(s, a.seat), old = who(s, w.id);
+    back(s, w.id);
     if (old?.left && !seat){ old.left = false; say(s, `${old.name} is back.`); }
     else if (seat && !seat.left && seat.id !== a.by){
       if (old) s.players = s.players.filter(p => p !== old || (old.id = 'gone' + Date.now()));
@@ -714,7 +758,7 @@ function apply(state, a, rnd = Math.random){
     ownerOnly();
     if (s.phase === 'lobby') return s;
     s.players = seated(s); s.players.forEach(p => { p.score = 0; p.out = false; });
-    s.phase = 'lobby'; s.handNo = 0; s.hand = null; s.result = null; s.history = [];
+    s.phase = 'lobby'; s.handNo = 0; s.hand = null; s.result = null; s.history = []; s.gone = [];
     say(s, `${me.name} ended the game.`);
     return s;
   }
@@ -726,7 +770,23 @@ function apply(state, a, rnd = Math.random){
   }
   if (a.type === 'leave'){
     if (a.by === hostId(s)) s.host = s.players.find(p => !p.bot && !p.left && p.id !== a.by)?.id || null;
+    if (['playing','handOver'].includes(s.phase) && !me.out) s.gone = [...(s.gone || []), { id:me.id, name:me.name, score:me.score }].slice(-MAX_PLAYERS);
     removeSeat(s, me);
+    return s;
+  }
+  if (a.type === 'fillGone' || a.type === 'forgetGone'){     // a bot sits down where they were, or the seat stays empty
+    ownerOnly();
+    const g = (s.gone || []).find(x => x.id === a.id);
+    if (!g) return s;
+    if (a.type === 'forgetGone'){ s.gone = s.gone.filter(x => x !== g); return s; }
+    if (seated(s).length >= MAX_PLAYERS) fail('This table already has 8 players.');
+    const bot = newBot(s, a.level), p = who(s, g.id), h = s.phase === 'playing' && s.hand;
+    s.gone = s.gone.filter(x => x !== g);
+    if (p?.left){
+      p.left = false;
+      if (h && h.done[p.id]?.why === LEFT) delete h.done[p.id];       // same round: the bot plays on with their cards
+      reseat(s, p, bot);
+    } else { addSeat(s, { ...bot, score:g.score }); say(s, `${bot.name} took ${g.name}'s seat.`); }
     return s;
   }
   if (a.type === 'start'){
@@ -741,7 +801,7 @@ function apply(state, a, rnd = Math.random){
   if (a.type === 'newGame'){
     if (s.phase !== 'over') fail('This game is not over.');
     s.players = seated(s); s.players.forEach(p => { p.score = 0; p.out = false; });
-    s.phase = 'lobby'; s.handNo = 0; s.hand = null; s.result = null; s.history = []; return s;
+    s.phase = 'lobby'; s.handNo = 0; s.hand = null; s.result = null; s.history = []; s.gone = []; return s;
   }
   if (a.type === 'rejoin'){
     if (s.phase !== 'handOver' || !s.settings.rejoin || !me.out) fail('You cannot rejoin now.');
@@ -1064,7 +1124,7 @@ function botAction(s, id, level = 'medium', rnd = Math.random){
   return { type: pick.complete ? 'declare' : 'discard', by:id, card:pick.card };
 }
 
-return {SUITS,DEFAULTS,TIMERS,wildFor,MAX_PLAYERS,parse,isJoker,points,buildDeck,shuffle,classify,findPure,bestArrangement,livePoints,sectionOf,layoutHand,newRoom,turnKey,hostId,seated,identicalPairs,canScootFree,apply,solve,advise,BOT_LEVELS,botAction};
+return {SUITS,DEFAULTS,TIMERS,wildFor,MAX_PLAYERS,parse,isJoker,points,buildDeck,shuffle,classify,findPure,bestArrangement,livePoints,sectionOf,layoutHand,arrange,newRoom,turnKey,hostId,seated,deserted,identicalPairs,canScootFree,apply,solve,advise,BOT_LEVELS,botAction};
 })();
 // Shared room storage: Firebase when configured, otherwise this browser only.
 const V = '10.12.2', BASE = `https://www.gstatic.com/firebasejs/${V}`;
@@ -1074,13 +1134,39 @@ async function openStore(){
 }
 
 async function firebaseStore(){
-  const [{ initializeApp }, { getAuth, signInAnonymously }, db] = await Promise.all([
+  const [{ initializeApp }, A, db] = await Promise.all([
     import(`${BASE}/firebase-app.js`), import(`${BASE}/firebase-auth.js`), import(`${BASE}/firebase-database.js`)]);
   const app = initializeApp(firebaseConfig);
-  const { user } = await signInAnonymously(getAuth(app));
+  // Kept in the browser's plain storage first: iPhones sometimes lose the database that Firebase would choose.
+  const auth = A.initializeAuth(app, { persistence: [A.browserLocalPersistence, A.indexedDBLocalPersistence] });
+  let { user } = await A.signInAnonymously(auth);
   const d = db.getDatabase(app);
   const ref = code => db.ref(d, `rooms/${code}`);
-  return {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  // A sign-in lasts an hour. A phone that has been asleep can come back with an old one, and Firebase then refuses its moves.
+  const denied = e => /permission.?denied/i.test(`${e?.code} ${e?.message}`);
+  let renewing = null;
+  const signInAgain = hard => renewing ||= (async () => {
+    try {
+      if (!auth.currentUser) await A.updateCurrentUser(auth, user).catch(() => {});     // the phone dropped it: put the same one back
+      if (auth.currentUser) await Promise.race([auth.currentUser.getIdToken(true).catch(() => {}), wait(6000)]);
+      if (!auth.currentUser){ user = (await A.signInAnonymously(auth)).user; store.uid = user.uid; }      // it no longer exists: start a new one
+      if (hard){ db.goOffline(d); db.goOnline(d); }
+      await wait(hard ? 900 : 250);
+    } catch {} finally { renewing = null; }
+  })();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) auth.currentUser ? auth.currentUser.getIdToken().catch(() => {}) : signInAgain(); });
+  async function save(code, change, options){
+    for (let tries = 0; ; tries++){
+      try { return await db.runTransaction(ref(code), change, options); }
+      catch (e){
+        if (!denied(e)) throw e;
+        if (tries === 2) throw new Error('That was not saved. Refresh this page and try again.');
+        await signInAgain(tries > 0);
+      }
+    }
+  }
+  const store = {
     uid: user.uid, online: true,
     // Tells the page when the connection drops; the first two seconds don't count.
     status(cb){
@@ -1088,12 +1174,12 @@ async function firebaseStore(){
       db.onValue(db.ref(d, '.info/connected'), s => { clearTimeout(t); if (s.val()) cb(true); else t = setTimeout(() => cb(false), 2000); });
     },
     async create(code, state){
-      const r = await db.runTransaction(ref(code), cur => cur === null ? { json: JSON.stringify(state) } : undefined);
+      const r = await save(code, cur => cur === null ? { json: JSON.stringify(state) } : undefined);
       return r.committed;
     },
     async update(code, fn){
       let error = null, missing = false;
-      const r = await db.runTransaction(ref(code), cur => {
+      const r = await save(code, cur => {
         error = null; missing = cur === null;
         if (missing) return null;               // retried with server data if the room exists
         try { return { json: JSON.stringify(fn(JSON.parse(cur.json))) }; }
@@ -1103,9 +1189,21 @@ async function firebaseStore(){
       if (missing || !r.snapshot.exists()) throw new Error('No table with that code.');
     },
     watch(code, cb, onError){
-      return db.onValue(ref(code), s => cb(s.exists() ? JSON.parse(s.val().json) : null), onError);
+      let off = null, over = false, tries = 0;
+      const start = () => {
+        off = db.onValue(ref(code), s => { tries = 0; cb(s.exists() ? JSON.parse(s.val().json) : null); }, async e => {
+          if (over) return;
+          if (++tries > 5) return onError(e);               // it stopped for good: say so
+          await signInAgain(tries > 1); await wait(400 * (tries - 1));
+          if (!over) start();
+        });
+      };
+      start();
+      return () => { over = true; off?.(); };
     }
   };
+  A.onAuthStateChanged(auth, u => { if (!u) signInAgain(); });
+  return store;
 }
 
 function localStore(){
@@ -1163,6 +1261,7 @@ function enter(c){
   }, () => toast('Lost connection to the table.'));
 }
 function goHome(){
+  flights.forEach(f => f.el?.remove()); flights.clear(); flying.clear();      // nothing left in the air from the old table
   stop?.(); stop = null; state = null; code = null; wasIn = false;
   history.replaceState(null, '', location.pathname + location.search);
   $('table').hidden = true; app.dataset.view = ''; render();
@@ -1259,7 +1358,7 @@ const nameField = () => `<label for="name">Your name</label><input id="name" max
 const ownerName = () => esc(state.players.find(p => p.id === E.hostId(state))?.name || 'the table owner');
 function homeView(){
   const back = get('rummy-table');
-  return `<h1>Rummy and Me</h1><p class="muted">Traditional and Bangalore rummy for 2 to 8 players. Version 4.0</p>
+  return `<h1>Rummy and Me</h1><p class="muted">Traditional and Bangalore rummy for 2 to 8 players. Version 4.1</p>
   ${store.online ? '' : '<p class="panel muted">Practice mode: online play is not set up yet, so you can only play against bots on this phone.</p>'}
   ${back ? `<p class="row"><button data-do="back">Go back to table ${esc(back)}</button></p>` : ''}
   <div class="panel">${nameField()}<p class="row"><button data-do="create">Create a table</button></p></div>
@@ -1269,11 +1368,11 @@ function homeView(){
 // Someone who opened an invite link but has no seat yet.
 function invitedView(){
   const waiting = (state.waiting || []).some(w => w.id === store.uid), people = E.seated(state);
-  const open = state.phase === 'lobby' && people.length < E.MAX_PLAYERS && !(state.blocked || []).includes(store.uid);
-  return `<h1>${waiting ? 'Asking to join' : 'You\'re invited'}</h1><p>${ownerName()}'s rummy table, code <b>${code}</b></p>
+  const empty = E.deserted(state), open = empty || (state.phase === 'lobby' && people.length < E.MAX_PLAYERS && !(state.blocked || []).includes(store.uid));
+  return `<h1>${waiting && !empty ? 'Asking to join' : 'You\'re invited'}</h1><p>${empty ? 'Rummy table' : `${ownerName()}'s rummy table`}, code <b>${code}</b></p>
   <div class="panel"><b>At the table (${people.length}/8)</b><p>${people.map(p => esc(p.name)).join(', ')}</p></div>
-  ${waiting ? `<div class="panel" role="status"><p>Waiting for ${ownerName()} to let you in. Keep this page open.</p></div><p class="row"><button class="alt" data-do="cancelJoin">Cancel</button></p>`
-    : `<div class="panel">${nameField()}${open ? '' : `<p class="muted">${state.phase === 'lobby' ? 'You need' : 'A game is already running, so you need'} ${ownerName()}'s OK to join.</p>`}
+  ${waiting && !empty ? `<div class="panel" role="status"><p>Waiting for ${ownerName()} to let you in. Keep this page open.</p></div><p class="row"><button class="alt" data-do="cancelJoin">Cancel</button></p>`
+    : `<div class="panel">${nameField()}${empty ? '<p class="muted">Everyone has left. If you join, you take over the table.</p>' : open ? '' : `<p class="muted">${state.phase === 'lobby' ? 'You need' : 'A game is already running, so you need'} ${ownerName()}'s OK to join.</p>`}
   <p class="row"><button data-do="joinHere">${open ? 'Join table' : 'Ask to join'}</button><button class="alt" data-do="home">Not now</button></p></div>`}`;
 }
 
@@ -1282,7 +1381,7 @@ const LEVEL = { veryEasy:'Very easy', easy:'Easy', medium:'Medium', hard:'Hard',
 let botLevel = E.BOT_LEVELS.includes(get('rummy-bots')) ? get('rummy-bots') : 'medium';
 const levels = pick => E.BOT_LEVELS.map(l => `<option value="${l}" ${l === pick ? 'selected' : ''}>${LEVEL[l]}</option>`).join('');
 const inviteBox = () => `<div class="row"><div><div class="muted">Table code</div><div class="code">${code}</div></div><button data-do="share">Invite players</button></div>`;
-function seatsView(){
+function seatsView(asking){
   const owner = E.hostId(state), mine = owner === store.uid, people = E.seated(state), empty = E.MAX_PLAYERS - people.length, waiting = state.waiting || [], who = castOf();
   const row = p => {
     const tag = p.id === owner ? ' <small>Table owner</small>' : p.out ? ' <small>Out</small>' : '';
@@ -1291,12 +1390,14 @@ function seatsView(){
     if (p.bot) return `<li>${name}<select id="lv-${p.id}" data-bot="${p.id}" aria-label="${esc(p.name)} difficulty">${levels(p.bot)}</select><button class="alt" data-do="remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`;
     return `<li>${name}<select data-person="${esc(p.id)}" aria-label="Options for ${esc(p.name)}"><option value="">Options</option>${p.out ? '' : '<option value="replace">Replace with a bot</option>'}<option value="makeHost">Make table owner</option><option value="remove">Remove from table</option></select></li>`;
   };
-  return `${mine && waiting.length ? `<div class="panel asking"><b>Asking to join</b><ul class="seats">${waiting.map(w => `<li class="ask"><span>${esc(w.name)}</span>
+  const asks = mine && waiting.length ? `<div class="panel asking"><b>Asking to join</b><ul class="seats">${waiting.map(w => `<li class="ask"><span>${esc(w.name)}</span>
       <select id="seat-${esc(w.id)}" aria-label="Seat for ${esc(w.name)}">${empty ? '<option value="">Empty seat</option>' : ''}${people.filter(p => p.id !== owner && !p.out).map(p => `<option value="${esc(p.id)}">${esc(p.name)}'s seat</option>`).join('')}</select>
       <button data-do="admit" data-id="${esc(w.id)}">Let in</button><button class="alt" data-do="decline" data-id="${esc(w.id)}">No</button></li>`).join('')}</ul>
-      ${state.phase === 'lobby' ? '' : '<p class="muted">In an empty seat they are dealt in next round, with the highest score still in. In someone\'s seat they take over that score and hand.</p>'}</div>` : ''}
+      ${state.phase === 'lobby' ? '' : '<p class="muted">In an empty seat they are dealt in next round, with the highest score still in. In someone\'s seat they take over that score and hand.</p>'}</div>` : '';
+  if (asking) return asks;
+  return `${state.phase === 'lobby' || state.phase === 'over' ? asks : ''}
   <div class="panel"><b>Players ${people.length}/8</b><ul class="seats">${people.map(row).join('')}</ul>
-   ${mine && empty ? `<label for="newbot">${empty} empty seat${empty === 1 ? '' : 's'}: add bots</label><div class="addbot"><select id="newbot">${levels(botLevel)}</select><button data-do="addBot">Add a bot</button>${empty > 1 ? '<button class="alt" data-do="fillBots">Fill all</button>' : ''}</div>
+   ${mine && empty && state.phase === 'lobby' ? `<label for="newbot">${empty} empty seat${empty === 1 ? '' : 's'}: add bots</label><div class="addbot"><select id="newbot">${levels(botLevel)}</select><button data-do="addBot">Add a bot</button>${empty > 1 ? '<button class="alt" data-do="fillBots">Fill all</button>' : ''}</div>
    <p class="muted" style="margin:6px 0 0">Easier bots discard carelessly, medium bots keep their points low, and harder bots play to win fast.</p>`
      : mine ? '' : `<p class="muted" style="margin:0">Only ${ownerName()} can add or remove players and bots.</p>`}</div>`;
 }
@@ -1305,15 +1406,15 @@ let sheetKey = '', sheetPage = 'table';
 const sizeView = () => `<div class="panel sizes"><span>Text and card size</span>${[['1', 'Normal', 13], ['1.2', 'Large', 16], ['1.4', 'Extra large', 19]].map(([z, name, px]) => `<button class="alt" data-size="${z}" aria-label="${name} size" aria-pressed="${(app.style.zoom || '1') === z}" style="font-size:${px}px">A</button>`).join('')}</div>`;
 function tableSheet(){
   const box = $('table'); if (box.hidden || !state) return;
-  const key = JSON.stringify([sheetPage, state.settings.timer, state.players, state.waiting, state.host, state.phase, store.uid, sheetPage === 'log' && [state.hand?.moves, state.log]]);
+  const key = JSON.stringify([sheetPage, state.settings.timer, state.players, state.waiting, state.gone, state.host, state.phase, store.uid, sheetPage === 'log' && [state.hand?.moves, state.log]]);
   if (key === sheetKey) return;                            // don't close a menu that is open
   sheetKey = key;
   const tab = (id, name) => `<button class="${sheetPage === id ? '' : 'alt'}" data-do="sheet" data-page="${id}" aria-pressed="${sheetPage === id}">${name}</button>`;
   const owner = E.hostId(state) === store.uid;
   $('sheet').innerHTML = `<div class="sheethead">${tab('table', 'Table')}${tab('points', 'Points')}${tab('log', 'Card log')}<button class="alt close" data-do="closeTable" aria-label="Close">✕</button></div>` + (
     sheetPage === 'points' ? pointsView() : sheetPage === 'log' ? logView() + (trackView() || '<p class="muted">No cards discarded yet.</p>')
-    : `${inviteBox()}${seatsView()}<div class="panel">${facePicker()}</div>${owner && state.phase !== 'lobby' ? `<div class="panel">${clockPick()}</div>` : ''}${sizeView()}${motionView()}
-    <div class="panel muted"><b>Playing</b><br>Tap cards to select them. Discard and Declare appears once you hold a pure sequence, grouped or not. To use it, pick a card, then select the one you are discarding.</div>
+    : `${owner && state.phase !== 'lobby' && state.phase !== 'over' ? seatsView(true) + addView() + seatsView() : inviteBox() + seatsView()}<div class="panel">${facePicker()}</div>${owner && state.phase !== 'lobby' ? `<div class="panel">${clockPick()}</div>` : ''}${sizeView()}${motionView()}
+    <div class="panel muted"><b>Playing</b><br>Tap cards to select them. Slide a group left or right to move it, or tap its label for arrows. Matched left keeps every finished group at the left. Discard and Declare appears once you hold a pure sequence, grouped or not. To use it, pick a card, then select the one you are discarding.</div>
     <p class="row"><button class="alt" data-do="mainPage">Main page</button><button class="alt" data-do="leave">Leave table</button></p>${owner ? '<p class="row"><button class="alt" data-do="endGame">End game and change settings</button></p>' : ''}
     <p class="muted">Main page keeps your seat, so you can come back.</p>`);
   $('extras').hidden = sheetPage !== 'table';
@@ -1346,21 +1447,43 @@ function scoreStrip(turnId){
 // Keep the player's own grouping as cards come and go.
 // `tied` holds the groups the player made; `groups` is what is on screen.
 let tied = [], laidOut = '';
+// Moving groups: `manual` once the player has put them in their own order; `keepLeft` keeps every matched group at the left.
+let manual = false, keepLeft = get('rummy-left') === 'on', moving = '';
+const matched = g => !!E.classify(g, seenWild(), state.settings.tenali);
 function syncGroups(hand){
   const key = `rummy-groups-${code}-${state.handNo}`;
   if (key !== handKey){
-    handKey = key; sel = []; laidOut = '';
-    try { ({ groups, tied } = JSON.parse(get(key))); } catch { groups = []; tied = []; }
-    groups ||= []; tied ||= [];
+    handKey = key; sel = []; laidOut = ''; moving = '';
+    try { ({ groups, tied, manual } = JSON.parse(get(key))); } catch { groups = []; tied = []; manual = false; }
+    groups ||= []; tied ||= []; manual ||= false;
   }
   sel = sel.filter(c => hand.includes(c));
   tied = tied.map(g => g.filter(c => hand.includes(c))).filter(g => g.length > 1);
   // Only rearrange when something changed, so cards never move by themselves.
-  const now = JSON.stringify([[...hand].sort(), tied, seenWild()]);
+  if (keepLeft) for (const suit of E.SUITS){                // a suit that is already a run counts as a group too
+    const loose = ascending(hand.filter(c => E.parse(c).suit === suit && !tied.some(g => g.includes(c))));
+    if (loose.length > 2 && matched(loose)) tied.push(loose);
+  }
+  const now = JSON.stringify([[...hand].sort(), tied, seenWild(), manual, keepLeft]);
   if (now === laidOut) return;
   laidOut = now;
-  groups = E.layoutHand(groups, hand, tied, seenWild());
-  put(key, JSON.stringify({ groups, tied }));
+  groups = E.arrange(groups, hand, tied, seenWild(), { manual, front: keepLeft ? tied.filter(matched) : [] });
+  if (!groups.some(g => g.join() === moving)) moving = '';
+  put(key, JSON.stringify({ groups, tied, manual }));
+}
+// Puts the groups in a new order. `i` is the one that was moved.
+function reorder(order, i){
+  const g = groups[i], at = order.indexOf(i), next = order.map(k => groups[k]);
+  if (keepLeft && matched(g) && next.slice(0, at).some(x => !matched(x))){       // pulled out of the left on purpose
+    keepLeft = false; put('rummy-left', ''); toast('Matched groups no longer stay on the left.');
+  }
+  groups = next; manual = true; laidOut = ''; put('rummy-tip', 'seen');
+}
+function step(to){
+  const i = groups.findIndex(g => g.join() === moving); if (i < 0) return;
+  const order = groups.map((g, k) => k).filter(k => k !== i);
+  order.splice(Math.max(0, Math.min(order.length, to(i, order.length))), 0, i);
+  reorder(order, i); render();
 }
 
 // Low to high; printed jokers last. An ace goes after the king in a high run (Q K A).
@@ -1417,15 +1540,42 @@ function castOf(){
 }
 const mug = who => `<i class="mug" aria-hidden="true">${toon(who)}</i>`;
 const facePicker = () => { const now = state && mySeat() ? castOf()[store.uid] : get('rummy-face'); return `<div class="facerow"><span class="lab">Your face</span><div class="faces" role="group" aria-label="Your face">${FACES.map(f => `<button type="button" data-face="${f}" aria-label="${FACE_NAME[f]}" aria-pressed="${f === now}">${mug(f)}</button>`).join('')}</div></div>`; };
-document.head.insertAdjacentHTML('beforeend', `<style>.room{background-image:url(${ART.room})}${ART.deck.map((u, i) => `.deck-${i + 1}{background-image:url(${u})}`).join('')}</style>`);
+document.head.insertAdjacentHTML('beforeend', `<style>.room i{background-image:url(${ART.room})}${ART.deck.map((u, i) => `.deck-${i + 1}{background-image:url(${u})}`).join('')}</style>`);
 const lastPose = {};
 // look: which way they are looking, -1 (left) to 1 (right). asleep: folded for this round.
 function figure(p, look, asleep, who){
   const now = asleep ? 0 : +Math.max(-1, Math.min(1, look)).toFixed(2), was = lastPose[p.id] ?? now; lastPose[p.id] = now;
-  // The sway and blink pick up where they were, so a redraw never makes anyone jump.
+  // Movements pick up where they were, so a redraw never makes anyone jump.
   const t = (-(performance.now() / 1000) - hash(p.id) % 40 / 10).toFixed(2);
-  return `<div class="pic ${asleep ? 'asleep' : ''}" style="--t:${t}s">${toon(who, now, calm() ? now : was, asleep)}</div>${asleep ? '<b class="zz">z</b>' : ''}`;
+  const f = asleep ? {} : fidgets[p.id] || {}, since = s => ((s - performance.now()) / 1000).toFixed(3) + 's';
+  return `<div class="pic ${asleep ? 'asleep' : ''} ${was !== now && !calm() ? 'turned' : ''} ${f.nod ? 'nod' : ''} ${f.wink ? 'wink' : ''}" style="--t:${t}s${f.nod ? ';--n:' + since(f.nod) : ''}${f.wink ? ';--w:' + since(f.wink) : ''}">${toon(who, now, calm() ? now : was, asleep)}</div>${asleep ? '<b class="zz">z</b>' : ''}`;
 }
+
+// Nods and blinks go round the table: never more than two people nodding, so eight players cost a phone no more than three.
+const fidgets = {}, FIDGET = { nod:2600, wink:280 };
+function fidget(){
+  const now = performance.now(), pics = [...app.querySelectorAll('.person:not(.turn):not(.gone) .pic')], idOf = el => el.parentNode.dataset.personId, ended = new Set();
+  for (const id in fidgets) for (const k in fidgets[id]) if (now - fidgets[id][k] > FIDGET[k] + 60){
+    delete fidgets[id][k]; ended.add(id);
+    pics.find(el => idOf(el) === id)?.classList.remove(k);
+  }
+  if (!pics.length || calm() || document.hidden || deal || !$('cd').hidden) return;
+  const start = (k, name) => {
+    const free = pics.filter(el => !fidgets[idOf(el)]?.[k] && !ended.has(idOf(el))), el = free[Math.floor(Math.random() * free.length)]; if (!el) return;
+    const f = fidgets[idOf(el)] ||= {}; f[k] = now; el.style.setProperty(name, '0s'); el.classList.add(k);
+  };
+  if (Math.random() < Math.min(.8, .16 * pics.length + .1)) start('wink', '--w');
+  if (Object.values(fidgets).filter(f => f.nod).length < Math.min(2, pics.length) && Math.random() < .5) start('nod', '--n');
+}
+// Before a redraw: note exactly how far each nod and blink has got, so the new picture carries on from there.
+function holdFidgets(){
+  const now = performance.now();
+  for (const id in fidgets) for (const k in fidgets[id]){
+    const a = app.querySelector(`.person[data-person-id="${CSS.escape(id)}"] .${k} .${k === 'nod' ? 'hd' : 'blink'}`)?.getAnimations?.()[0];
+    if (a?.currentTime != null) fidgets[id][k] = now - Math.max(0, a.currentTime - a.effect.getTiming().delay);
+  }
+}
+setInterval(fidget, 500);
 
 /* ---------- the table, painted once at full screen resolution ---------- */
 let tablePaint = { key:'', node:null };
@@ -1441,7 +1591,9 @@ function paintTable(){
   const g = cv.getContext('2d'); g.scale(sharp, sharp); g.translate(pad, 0); g.imageSmoothingQuality = 'high';
   // soft shadow on the floor, then the table
   const y = view.top + 34 * U, shade = g.createRadialGradient(0, 0, 90 * U, 0, 0, 232 * U); shade.addColorStop(0, '#000d'); shade.addColorStop(.8, '#0009'); shade.addColorStop(1, '#0000');
-  g.save(); g.translate(W / 2, y); g.scale(1, .72); g.fillStyle = shade; g.beginPath(); g.rect(-240 * U, 0, 480 * U, 240 * U); g.fill(); g.restore();
+  g.save(); g.translate(W / 2, y); g.scale(1, .72); g.fillStyle = shade; g.beginPath(); g.rect(-240 * U, -90 * U, 480 * U, 330 * U); g.fill(); g.restore();
+  const fade = g.createLinearGradient(0, y - 60 * U, 0, y + 40 * U); fade.addColorStop(0, '#0000'); fade.addColorStop(1, '#000');
+  g.save(); g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade; g.fillRect(-pad, 0, W + pad * 2, H); g.restore();
   if (tableArt.complete && tableArt.naturalWidth) g.drawImage(tableArt, W / 2 - ART.tableBox.w / 2 * U, view.top - ART.tableBox.top * U, ART.tableBox.w * U, ART.tableBox.h * U);
   tablePaint = { key, node: cv };
   return cv;
@@ -1455,7 +1607,7 @@ const BACKS = 7;                                            // card backs drawn 
 function sceneView(h, turnId, mine, wild){
   const full = app.clientWidth + 24 / (+app.style.zoom || 1), W = Math.min(full, 480);
   view = { W, U: W / 375 };
-  const U = view.U, me = store.uid, all = E.seated(state).length ? state.players : [], at = all.findIndex(p => p.id === me);
+  const U = view.U, me = store.uid, all = E.seated(state).length ? state.players.filter(p => !p.left || h.seats.includes(p.id)) : [], at = all.findIndex(p => p.id === me);
   // Clockwise from your left, the way the cards go round.
   const others = [...all.slice(at + 1), ...all.slice(0, at)], n = others.length, who = castOf();
   const cast = n >= 4 ? .64 : .66, reach = n < 2 ? 0 : (W / 2 - (n >= 7 ? 27 : n === 6 ? 33 : 38) * U) * (n === 2 ? .62 : 1), slot = n < 2 ? W : 2 * reach / (n - 1);
@@ -1497,7 +1649,7 @@ function sceneView(h, turnId, mine, wild){
   const pile = h.open.slice(-3), empty = flatQuad(OPEN, Y);
   quads.jokerCard = flatQuad(JOKER, Y - .02);
   return `<div class="scene ${mine ? 'mine' : ''} ${n >= 6 ? 'full' : ''}" style="width:${W}px;height:${(53 * U + view.top).toFixed(0)}px;margin-left:${((app.clientWidth - W) / 2).toFixed(1)}px;font-size:${(12 * Math.min(1.15, U)).toFixed(1)}px">
-    <div class="room"></div>${people}
+    <div class="room ${W < full ? 'wide' : ''}" style="--side:${((full - W) / 2).toFixed(1)}px"><i></i></div>${people}
     <i class="table-slot"></i><svg class="beam" width="${W}" height="${(380 * U).toFixed(0)}" aria-hidden="true">${beam}</svg>
     ${front}
     <div class="piles">${deck}<button class="card back deck ${live ? 'live' : ''}" data-do="deck" aria-label="Closed deck" ${live ? '' : 'disabled'} ${flat(quads.deck)}></button>
@@ -1534,8 +1686,9 @@ function playView(){
   const types = groups.map(g => E.classify(g, wild, state.settings.tenali));
   html += `<div class="fan" role="group" aria-label="Your cards">${groups.map((g, i) => g.map(c =>
       cardHTML(c, wild, `data-card="${c}" data-g="${i}" data-kind="${types[i] ? 'ok' : ''}${mine && h.drawn?.card === c ? ' fresh' : ''}"`)).join('')).join('')}</div>
-  ${livePill()}${joker}${assistOn && mine ? '<div class="panel assist" id="assist" aria-live="polite" hidden></div>' : ''}<div class="tags">${groups.map((g, i) => `<div class="tag ${types[i] ? 'ok' : ''}"><b>${g.map(shortName).join(' ')}</b> ${types[i] ? NAMES[types[i]] : g.reduce((a,c) => a + E.points(c, wild), 0) + ' pts'}</div>`).join('')}</div>
-  <div class="actions"><p class="row"><button class="alt" data-do="group" ${sel.length ? '' : 'disabled'}>${reveal ? 'Group' : 'Group selected'}</button><button class="alt" data-do="sort">Sort by suit</button>${reveal ? '<button class="go" data-do="reveal">Reveal Joker</button>' : ''}</p>
+  ${livePill()}${tied.length && !get('rummy-tip') ? '<p class="muted tip">Slide a group left or right to move it.</p>' : ''}${joker}${assistOn && mine ? '<div class="panel assist" id="assist" aria-live="polite" hidden></div>' : ''}<div class="tags">${groups.map((g, i) => `<button class="tag ${types[i] ? 'ok' : ''}" data-do="pick" data-i="${i}" aria-pressed="${g.join() === moving}"><b>${g.map(shortName).join(' ')}</b> ${types[i] ? NAMES[types[i]] : g.reduce((a,c) => a + E.points(c, wild), 0) + ' pts'}</button>`).join('')}</div>
+  <div class="actions">${moving ? `<div class="row movebar" role="group" aria-label="Move this group"><button data-do="moveFirst" aria-label="To the far left">⇤</button><button data-do="moveLeft" aria-label="One place left">←</button><button data-do="moveRight" aria-label="One place right">→</button><button data-do="moveLast" aria-label="To the far right">⇥</button><button class="alt" data-do="pick" data-i="-1">Done</button></div>`
+    : `<p class="row tools"><button class="alt" data-do="group" ${sel.length ? '' : 'disabled'}>${reveal ? 'Group' : 'Group selected'}</button><button class="alt" data-do="sort">Sort by suit</button>${reveal ? '<button class="go" data-do="reveal">Reveal Joker</button>' : `<button class="alt keep" data-do="keepLeft" aria-pressed="${keepLeft}" aria-label="Keep matched groups on the left">Matched left</button>`}</p>`}
   <p class="row ${ready ? 'three' : ''}"><button data-do="discard" ${mine && h.drawn && sel.length === 1 ? '' : 'disabled'}>${ready ? 'Discard' : 'Discard card'}</button>${ready ? `<button class="go" data-do="declare" ${mine && h.drawn && sel.length === 1 ? '' : 'disabled'}>Discard and Declare</button>` : ''}
   <button class="alt" data-do="drop" ${mine && !h.drawn ? '' : 'disabled'}>${E.canScootFree(state, me) ? 'Free Scoot (0)' : `Scoot (${h.hasDrawn[me] ? state.settings.middleDrop : state.settings.firstDrop})`}</button></p></div>`;
   if (!mine && Date.now() - idleSince > 90000) html += `<p class="row"><button class="alt" data-do="skip">${esc(turnName)} is away: scoot them</button></p>`;
@@ -1578,9 +1731,25 @@ function trackView(){
     <div class="scroll"><table><tr><th>Card</th><th>Discarded by</th><th>Picked up by</th></tr>
     ${[...h.track].reverse().map((t, i, all) => `${t.pass && t.pass !== all[i-1]?.pass ? `<tr class="pass"><th colspan="3">Pass ${t.pass}${state.phase === 'playing' && t.pass === h.pass ? ' (in progress)' : ''}</th></tr>` : ''}<tr><td>${card(t.card)}</td><td>${t.by ? name(t.by) : 'Dealer'}</td><td>${t.picked ? name(t.picked) : '–'}</td></tr>`).join('')}</table></div></section>`;
 }
-// Tells the owner, wherever they are in the game, that someone is asking to join.
-const askBanner = () => { const w = state.waiting || []; return E.hostId(state) === store.uid && w.length
-  ? `<button class="banner" data-do="table">${esc(w[0].name)}${w.length > 1 ? ` and ${w.length - 1} more` : ''} asking to join. Tap to answer.</button>` : ''; };
+// Tells the owner, wherever they are in the game, that someone is asking to join or has left.
+const emptySeats = () => E.MAX_PLAYERS - E.seated(state).length, runsTable = () => E.hostId(state) === store.uid;
+function askBanner(){
+  if (!runsTable()) return '';
+  const w = state.waiting || [], g = emptySeats() ? state.gone || [] : [];
+  if (w.length) return `<div class="bar"><button class="banner" data-do="table">${esc(w[0].name)}${w.length > 1 ? ` and ${w.length - 1} more` : ''} asking to join</button>${emptySeats() ? `<button class="go" data-do="letIn" data-id="${esc(w[0].id)}">Let in</button>` : ''}<button class="alt" data-do="table">${emptySeats() ? 'Options' : 'Answer'}</button></div>`;
+  if (g.length) return `<div class="bar"><span>${esc(g[0].name)} left the table</span><button class="go" data-do="fillGone" data-id="${esc(g[0].id)}">Fill with a bot</button><button class="alt" data-do="forgetGone" data-id="${esc(g[0].id)}">No</button></div>`;
+  return '';
+}
+// In the middle of a game: bring in a person or a bot.
+function addView(){
+  const empty = emptySeats(), gone = empty ? state.gone || [] : [];
+  return `${gone.map(g => `<div class="panel asking"><b>${esc(g.name)} left the table</b><p class="muted">A bot can take the seat, with the same score${state.phase === 'playing' && state.hand.seats.includes(g.id) ? ' and cards' : ''}.</p><p class="row"><button data-do="fillGone" data-id="${esc(g.id)}">Fill with a bot</button><button class="alt" data-do="forgetGone" data-id="${esc(g.id)}">Leave it empty</button></p></div>`).join('')}
+  <div class="panel" id="addplayer"><b>Add a player</b><p class="muted">${empty ? `${empty} empty seat${empty === 1 ? '' : 's'}. New players are dealt in from the next round, level with the highest score.` : 'All 8 seats are taken. A person you invite can take over a bot\'s seat, with its score and cards.'}</p>
+   <div class="row"><div><div class="muted">Table code</div><div class="code">${code}</div></div><button data-do="share">Invite a person</button></div>
+   <p class="muted">They open the link and tap Ask to join. You then tap Let in.</p>
+   ${empty ? `<label for="newbot">Or a bot</label><div class="addbot"><select id="newbot">${levels(botLevel)}</select><button data-do="addBot">Add a bot</button>${empty > 1 ? '<button class="alt" data-do="fillBots">Fill all</button>' : ''}</div>` : ''}</div>`;
+}
+const showAdd = () => { $('addbtn').hidden = !(mySeat() && ['playing', 'handOver'].includes(state.phase) && runsTable() && emptySeats()); };
 const logView = () => `<div class="panel muted">${state.log.slice(-4).map(esc).join('<br>')}</div>`;
 
 const eliminated = '<div class="panel gameover out" role="alert"><h2>Game Over</h2><p>You have been Eliminated.</p></div>';
@@ -1592,6 +1761,7 @@ function resultView(){
   return `${me?.out ? eliminated : ''}<div class="panel gameover" role="status"><h2>End of Round ${state.handNo}</h2>
     <p>Round winner: <b>${roundWinner}</b></p>${over ? `<p>Game winner: <b>${esc(r.champName || '')}</b></p>` : ''}</div>
 <p class="row">${over ? '<button data-do="newGame">Play again</button>' : '<button data-do="next">Deal next round</button>'}
+  ${!over && runsTable() && emptySeats() ? '<button class="alt" data-do="table">Add a player</button>' : ''}
   ${!over && me?.out && state.settings.rejoin ? '<button class="alt" data-do="rejoin">Rejoin</button>' : ''}</p>
     <p class="muted">Cumulative points</p>${scoreStrip()}
   ${r.rows.map(x => `<div class="panel"><b>${esc(x.name)}</b>: ${x.why}${x.hidden ? ' · Joker not revealed' : ''}${x.out ? ' · Out' : ''}
@@ -1627,9 +1797,8 @@ function splitRows(cards){
 // Room between neighbours: a little between groups, more between suits, most where two suits of one colour must meet.
 const space = (a, b) => a.dataset.g === b.dataset.g ? 1 : a.dataset.card[0] === b.dataset.card[0] ? 1.25
   : a.classList.contains('red') === b.classList.contains('red') ? 1.8 : 1.4;
-function layoutFan(){
-  const fan = app.querySelector('.fan'); if (!fan) return;
-  const cards = [...fan.children], W = fan.clientWidth;
+function fanSpots(fan, cards){
+  const W = fan.clientWidth, spots = [];
   const plan = row => {
     let u = 0;                                            // a little extra space between groups
     const at = row.map((c, i) => i ? u += space(row[i-1], c) : 0);
@@ -1640,19 +1809,76 @@ function layoutFan(){
   // Too many cards to read in one fan (larger sizes): hold them as two.
   const one = plan(cards);
   const rows = cards.length > 7 && one.reach * 2 / one.u < 18 ? splitRows(cards) : [cards];
-  let z = 1, bottom = 0;
+  let bottom = 0;
   rows.forEach((row, r) => {
     const { at, u, half, reach } = plan(row), R = half ? reach / Math.sin(half * RAD) : 0;
     row.forEach((el, i) => {
-      const a = u ? -half + 2 * half * at[i] / u : 0, t = a * RAD, up = sel.includes(el.dataset.card) ? 24 : 0;
+      const a = u ? -half + 2 * half * at[i] / u : 0, t = a * RAD, up = sel.includes(el.dataset.card) ? 24 : moving && groups[el.dataset.g]?.join() === moving ? 12 : 0;
       const x = R * Math.sin(t) + up * Math.sin(t), y = 28 + r * 66 + R * (1 - Math.cos(t)) - up * Math.cos(t);
-      el.dataset.a = a; el.style.zIndex = z++;
-      el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${a.toFixed(2)}deg)`;
+      spots.push({ el, x, y, a, r });
       bottom = Math.max(bottom, y + CH + 14);
     });
   });
+  return { spots, bottom };
+}
+const place = ({ el, x, y, a }, z) => { el.dataset.a = a; el.style.zIndex = z; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${a.toFixed(2)}deg)`; };
+function layoutFan(){
+  const fan = app.querySelector('.fan'); if (!fan) return;
+  const { spots, bottom } = fanSpots(fan, [...fan.children]);
+  spots.forEach((s, i) => place(s, i + 1));
   fan.style.height = bottom + 'px';
 }
+
+/* ---------- sliding a group to a new place ----------
+   Press any card and slide sideways: its whole group lifts and the others make room. A tap still selects the card. */
+let drag = null, justDragged = false;
+app.addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('.fan [data-card]');
+  if (!el || drag || e.button > 0 || groups.length < 2 || deal || !$('cd').hidden) return;
+  drag = { id:e.pointerId, el, x:e.clientX, y:e.clientY, i:+el.dataset.g, on:false };
+});
+function lift(){
+  const fan = app.querySelector('.fan'), cards = [...fan.children], own = c => +c.dataset.g === drag.i;
+  Object.assign(drag, { on:true, at:Date.now(), fan, cards, k:unit(), order:groups.map((g, i) => i) });
+  drag.from = fanSpots(fan, cards).spots.filter(s => own(s.el));
+  // Where the middle of every other group would be with this one taken out.
+  const rest = fanSpots(fan, cards.filter(c => !own(c))).spots;
+  drag.rest = drag.order.filter(i => i !== drag.i).map(i => { const s = rest.filter(q => +q.el.dataset.g === i); return { i, r:s[0].r, x:s.reduce((n, q) => n + q.x, 0) / s.length }; });
+  drag.rows = Math.max(...rest.map(q => q.r));
+  fan.classList.add('sorting'); drag.from.forEach(s => s.el.classList.add('held'));
+  try { drag.el.setPointerCapture(drag.id); } catch {}
+}
+function slide(e){
+  const box = drag.fan.getBoundingClientRect(), k = drag.k, x = (e.clientX - box.left - box.width / 2) / k, row = drag.rows && (e.clientY - box.top) / k > 28 + 66 + 10 ? 1 : 0;
+  const at = drag.rest.filter(g => g.r < row || (g.r === row && g.x < x)).length, order = drag.rest.map(g => g.i);
+  order.splice(at, 0, drag.i);
+  if (order.join() !== drag.shown){
+    drag.shown = order.join(); drag.order = order;
+    fanSpots(drag.fan, order.flatMap(i => drag.cards.filter(c => +c.dataset.g === i))).spots.forEach((s, z) => { if (+s.el.dataset.g !== drag.i) place(s, z + 1); });
+  }
+  const dx = (e.clientX - drag.x) / k, dy = Math.max(-40, Math.min(40, (e.clientY - drag.y) / k)) - 22;
+  drag.from.forEach((s, z) => place({ ...s, x:s.x + dx, y:s.y + dy }, 60 + z));
+}
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.on){
+    const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+    if (dx < 12 || dx < dy * 1.2) return;
+    if (!drag.el.isConnected){ drag = null; return; }       // the screen was redrawn under the finger
+    lift();
+  }
+  slide(e);
+});
+function drop(keep){
+  if (!drag) return;
+  const d = drag; drag = null; if (!d.on) return;
+  justDragged = true; setTimeout(() => { justDragged = false; }, 60);
+  if (keep && d.order.join() !== groups.map((g, i) => i).join()) reorder(d.order, d.i);
+  render();
+}
+document.addEventListener('pointerup', e => { if (drag?.id === e.pointerId) drop(true); });
+document.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) drop(false); });
+setInterval(() => { if (drag?.on && Date.now() - drag.at > 15000) drop(false); }, 1000);
 addEventListener('resize', () => { if (state?.phase === 'playing' && mySeat()) render(); });
 
 /* ---------- card animations ----------
@@ -1710,8 +1936,10 @@ function frame(now){
   for (const f of flights){
     const t = (now - f.start) / f.ms;
     if (t < 0) continue;
+    f.el ||= ghost(f);
     if (t >= 1){
-      flights.delete(f); f.el.remove();
+      flights.delete(f);
+      if (f.plain){ f.el.style.visibility = 'hidden'; spare.push(f.el); } else f.el.remove();
       if (f.id && flying.get(f.id) === f){
         flying.delete(f.id);
         for (const el of held()) if ((el.dataset.card || el.dataset.pile) === f.id) el.style.visibility = '';
@@ -1732,19 +1960,26 @@ function frame(now){
       return { x: cx + (vx * c - vy * s) * grow, y: cy + (vx * s + vy * c) * grow - f.lift * arc };
     });
     const face = f.flip ? (p < .5 ? f.up0 : f.up1) : f.up1;
-    if (face !== f.showing){ f.showing = face; f.el.firstChild.style.display = face ? '' : 'none'; f.el.lastChild.style.display = face ? 'none' : ''; }
+    if (!f.plain && face !== f.showing){ f.showing = face; f.el.firstChild.style.display = face ? '' : 'none'; f.el.lastChild.style.display = face ? 'none' : ''; }
     f.el.style.transform = matrixFor(q); f.el.style.visibility = 'visible';
   }
   if (flights.size) requestAnimationFrame(frame);
+  else for (const el of spare.splice(0)) el.remove();
+}
+// The moving card is made only when it takes off. Plain card backs are used again for the next one dealt.
+const spare = [];
+function ghost(f){
+  if (f.plain && spare.length) return spare.pop();
+  const el = document.createElement('div');
+  el.className = 'ghost' + (f.light ? ' light' : '');
+  el.innerHTML = `${f.plain ? '' : f.front}<div class="card back"></div>`;
+  return fx.appendChild(el);
 }
 // from/to: { q: four corners, up: showing its face }
 function fly(id, from, to, { ms = 620, lift = 60, spin = 0, grow = .2, delay = 0, light = false, face = id, land } = {}){
   if (!from?.q || !to?.q || calm()) return;
-  const el = document.createElement('div');
-  el.className = 'ghost' + (light ? ' light' : '');
-  el.innerHTML = `${face && (from.up || to.up) ? cardHTML(face, seenWild()) : '<div class="card back"></div>'}<div class="card back"></div>`;
-  fx.append(el);
-  const f = { id, el, from:from.q, to:to.q, up0:!!from.up, up1:!!to.up, flip:!!from.up !== !!to.up, ms, lift, spin, grow, land, start: performance.now() + delay };
+  const front = face && (from.up || to.up) ? cardHTML(face, seenWild()) : '<div class="card back"></div>';
+  const f = { id, front, light, plain: light && !from.up && !to.up, from:from.q, to:to.q, up0:!!from.up, up1:!!to.up, flip:!!from.up !== !!to.up, ms, lift, spin, grow, land, start: performance.now() + delay };
   if (id) flying.set(id, f);
   if (!flights.size) requestAnimationFrame(frame);
   flights.add(f);
@@ -1823,9 +2058,21 @@ function dealIn(){
   const done = 13 * step + ms, h = state.hand, top = h.open[h.open.length - 1];
   fly(null, { q: deck }, { q: placed(quads.pile[top]), up:true }, { face: top, ms:520, delay:done, lift:34 * view.U });
   fly(null, { q: deck }, { q: placed(quads.jokerCard), up: !!seenWild() }, { face: seenWild() ? h.wildCard : null, ms:560, delay:done + 380, lift:40 * view.U });
-  deal = { ...deal, arrive, open: now + done + 520, joker: now + done + 940, end: now + done + 980 };
-  const tick = () => { applyDeal(); if (deal) requestAnimationFrame(tick); else render(); };
-  tick();
+  const mineNow = deal = { ...deal, arrive, open: now + done + 520, joker: now + done + 940, end: now + done + 980 };
+  // Each landing touches only its own card; a redraw in the middle goes through applyDeal instead.
+  const queue = seats.flatMap(id => arrive[id].map((t, i) => [t, id, i])).concat([[deal.open], [deal.joker]]).sort((a, b) => a[0] - b[0]);
+  const tick = () => {
+    if (deal && deal !== mineNow) return;                  // a newer round has started
+    if (!dealing()){ applyDeal(); clock(); assist(); return; }
+    for (const t = performance.now(); queue.length && queue[0][0] <= t;){
+      const [, id, i] = queue.shift();
+      if (!id){ applyDeal(); continue; }
+      const el = id === store.uid ? app.querySelectorAll('.fan [data-card]')[i] : app.querySelector(`[data-hand="${CSS.escape(id)}"]`)?.children[i];
+      if (el) el.style.visibility = '';
+    }
+    requestAnimationFrame(tick);
+  };
+  applyDeal(); tick();
 }
 
 /* ---------- AI assist ----------
@@ -1949,7 +2196,7 @@ function showScreen(game){
   scrollTo(0, 0); if (game) setTimeout(fitHand, 80); screenChanged(game);
 }
 function render(){
-  if (!store) return;
+  if (!store || drag?.on) return;                          // redrawn as soon as the group is put down
   const joined = !!mySeat();
   showScreen(joined && state.phase !== 'lobby');
   keepAwake(joined && state.phase === 'playing');
@@ -1970,8 +2217,8 @@ function render(){
     if (typing === 'name') $('name')?.focus();
     return;
   }
-  app.dataset.view = '';
-  const keepY = scrollY;
+  app.dataset.view = ''; showAdd();
+  const keepY = scrollY; holdFidgets();
   app.innerHTML = state.phase === 'lobby' ? lobbyView() + pointsView() : askBanner() + (state.phase === 'playing' ? playView() : resultView());
   tableSheet();
   if (joined){ placeTable(); layoutFan(); applyDeal(); animateMove(before, last, pos); glide(pos); hideFlying(); clock(); assist(); }
@@ -2009,7 +2256,8 @@ const actions = {
   endGame: () => ask('End this game for everyone and go back to the settings? Scores are cleared.', () => { $('table').hidden = true; act('endGame'); }),
   closeTable: () => { $('table').hidden = true; },
   admit: b => act('admit', { id: b.dataset.id, seat: $('seat-' + b.dataset.id).value }),
-  decline: b => act('decline', { id: b.dataset.id }),
+  decline: b => act('decline', { id: b.dataset.id }), letIn: b => act('admit', { id: b.dataset.id, seat:'' }),
+  fillGone: b => act('fillGone', { id: b.dataset.id, level: botLevel }), forgetGone: b => act('forgetGone', { id: b.dataset.id }),
   fillBots: () => act('addBot', { level: $('newbot').value, fill: true }),
   remove: b => confirmSeat('remove', b.dataset.id),
   start: () => act('start'),
@@ -2035,7 +2283,10 @@ const actions = {
   skip: () => { const moves = state.hand.moves; ask('Scoot the player who is away?', () => act('skip', { moves })); },
   reveal: () => act('reveal', { cards: E.findPure(state.hand.hands[store.uid], state.settings.tenali) || [] }),
   group: () => { const g = usesJoker(sel) ? [...sel] : ascending(sel); tied = [...tied.map(x => x.filter(c => !g.includes(c))), g]; sel = []; render(); },
-  sort: () => { tied = []; sel = []; render(); },
+  sort: () => { tied = []; sel = []; manual = false; moving = ''; laidOut = ''; render(); },
+  pick: b => { const g = groups[b.dataset.i]?.join() || ''; moving = g === moving ? '' : g; render(); },
+  moveFirst: () => step(() => 0), moveLeft: () => step(i => i - 1), moveRight: () => step(i => i + 1), moveLast: () => step((i, n) => n),
+  keepLeft: () => { keepLeft = !keepLeft; put('rummy-left', keepLeft ? 'on' : ''); laidOut = ''; render(); toast(keepLeft ? 'On: every pure sequence, sequence and set moves to the left.' : 'Off: groups stay where you put them.'); },
   next: () => act('nextHand', { handNo: state.handNo }),
   newGame: () => act('newGame'), rejoin: () => act('rejoin')
 };
@@ -2059,7 +2310,7 @@ document.addEventListener('click', e => { const z = e.target.closest?.('button')
 setSize(['1','1.2','1.4'].includes(get('rummy-size')) ? get('rummy-size') : '1');
 
 function clicked(e){
-  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const b = e.target.closest('button'); if (!b || b.disabled || justDragged) return;
   if (b.dataset.card){
     const c = b.dataset.card;
     sel = sel.includes(c) ? sel.filter(x => x !== c) : [...sel, c];
@@ -2076,7 +2327,7 @@ function changed(e){
   act('settings', { patch: { [k]: v } });
 }
 for (const el of [app, $('table')]){ el.addEventListener('click', clicked); el.addEventListener('change', changed); }
-for (const [id, page] of [['tablebtn', 'table'], ['pointsbtn', 'points'], ['logbtn', 'log']]) $(id).addEventListener('click', () => openSheet(page));
+for (const [id, page] of [['tablebtn', 'table'], ['pointsbtn', 'points'], ['logbtn', 'log'], ['addbtn', 'table']]) $(id).addEventListener('click', () => openSheet(page));
 $('table').addEventListener('click', e => { if (e.target === $('table')) actions.closeTable(); });
 addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (c && c !== code) enter(c); });
 
