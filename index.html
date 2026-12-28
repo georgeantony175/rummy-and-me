@@ -177,6 +177,10 @@ html{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
 .plate{z-index:2}.soon{text-align:center;font-size:12px;margin:0 0 3px}.actions [data-do=reveal]{flex:1.2}
 .plate .jk{position:absolute;left:50%;top:100%;transform:translate(-50%,-3px);font:700 10px/1.35 system-ui,sans-serif;white-space:nowrap;padding:0 6px;border-radius:8px;background:#3a2b2e;color:#d9c8bd;border:1px solid #ffffff30}.plate .jk.seen{background:#43d17a;color:#05230f;border-color:#c9ffdd}
 .three button{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.three [data-do=declare]{flex:1.9}
+.pick{margin:10px 0 4px}.pick .lab{display:block;font-weight:600;margin-bottom:6px}.solo .chips{display:flex;flex-wrap:wrap;gap:5px}.solo .chips button{flex:1 0 auto;min-width:40px;padding:10px 4px;font-size:14px}.solo .chips [aria-pressed=true]{background:var(--gold);color:#231b05;box-shadow:none}.solo p.muted{margin:6px 0 12px;font-size:14px}.ready{color:#5fd896;white-space:nowrap}
+.nb{white-space:nowrap;font-weight:600}.howto h2{margin:2px 0 8px}.howto p{margin:8px 0;line-height:1.45}.howto ul,.howto ol{margin:8px 0;padding-left:20px;line-height:1.45}.howto li{margin:6px 0}
+.show{display:flex;gap:14px;align-items:center;margin:10px 0}.show p{flex:1;margin:0}.show .cards{flex:none;display:flex}.show .card{width:42px;height:63px;border-radius:6px;pointer-events:none}.show .card+.card{margin-left:-16px}
+.offnote{display:flex;gap:10px;align-items:center;border:1px solid #f2b13466}.offnote p{flex:1;margin:0}.offnote button{flex:none}
 @media(max-width:350px){.game #sizes button{font-size:11px!important;padding-left:1px!important;padding-right:1px!important;min-width:0}.game #sizes{gap:4px}.game #sizes #ai{flex:1.6}.actions .row{gap:5px}.actions .row button{font-size:12.5px;padding-left:2px;padding-right:2px;min-width:0}}
 </style>
 </head>
@@ -1262,6 +1266,20 @@ function localStore(){
   };
 }
 
+// Playing offline: one game against bots, kept on this phone only.
+function soloStore(){
+  const KEY = 'rummy-solo';
+  let room = null, tell = null;
+  try { room = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  addEventListener('storage', e => { if (e.key === KEY && e.newValue){ room = JSON.parse(e.newValue); tell?.(room); } });      // the same game open twice
+  const save = s => { room = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} tell?.(room); };
+  return {
+    uid:'me', solo:true, online:true, room: () => room, save,
+    async update(c, fn){ save(fn(room)); },
+    watch(c, cb){ tell = cb; queueMicrotask(() => tell === cb && cb(room)); return () => { if (tell === cb) tell = null; }; }
+  };
+}
+
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SYM = { S:'♠', H:'♥', D:'♦', C:'♣' }, FACE = { 1:'A', 11:'J', 12:'Q', 13:'K' };
@@ -1270,7 +1288,9 @@ const app = $('app');
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
-let store, state = null, code = null, stop = null;
+// `store` is where the open table lives: online, or on this phone for an offline game.
+const solo = soloStore(), SOLO = 'SOLO', isSolo = () => !!store?.solo;
+let online = null, store, state = null, code = null, stop = null;
 let groups = [], handKey = '', sel = [], busy = false, seenMoves = '', idleSince = Date.now();
 
 function toast(msg){
@@ -1288,9 +1308,11 @@ async function act(type, extra = {}){
 const newCode = () => Array.from({length:5}, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
 let wasIn = false;
 const mySeat = () => state?.players.find(p => p.id === store.uid && !p.left);
-function enter(c){
+function enter(c, where = online){
+  stop?.();
   if (c !== code){ wasIn = false; state = null; }
-  code = c; location.hash = c; stop?.();
+  store = where; code = c; showNet();
+  if (isSolo()) history.replaceState(null, '', location.pathname + location.search); else location.hash = c;
   assistOn = get('rummy-assist') === c; showAssistButton();
   stop = store.watch(c, s => {
     if (!s){ goHome(); return toast('No table with that code. Check it with whoever invited you.'); }
@@ -1302,7 +1324,7 @@ function enter(c){
       $('ask').hidden = true;
       if (mySeat() && s.phase === 'playing' && E.hostId(s) !== store.uid) toast(s.log[s.log.length - 1]);
     }
-    if (mySeat()){ wasIn = true; put('rummy-table', c); }
+    if (mySeat()){ wasIn = true; if (!isSolo()) put('rummy-table', c); }
     else if (wasIn){ wasIn = false; put('rummy-table', ''); $('table').hidden = true; toast('The table owner removed you from the table.'); }
     render();
   }, () => toast('Lost connection to the table.'));
@@ -1311,10 +1333,51 @@ function goHome(){
   flights.forEach(f => f.el?.remove()); flights.clear(); flying.clear();      // nothing left in the air from the old table
   closeEnding(false); stop?.(); stop = null; state = null; code = null; wasIn = false;
   history.replaceState(null, '', location.pathname + location.search);
+  store = online || solo; showNet();
   $('table').hidden = true; app.dataset.view = ''; render();
+  if (!online && cameBack) location.reload();               // internet returned during an offline game
+}
+/* ---------- reaching the online tables ---------- */
+let link = 'wait', opening = null, pending = '', cameBack = false, copy = '';
+const showNet = () => { $('net').hidden = link !== 'off' || !state && !code || isSolo(); };
+function setLink(now){ if (now === link) return; link = now; showNet(); if (!state) render(); }
+function connect(){
+  return opening ||= openStore().then(s => {
+    online = s; if (!state && !code) store = s;
+    setLink('ok'); s.status?.(ok => setLink(ok ? 'ok' : 'off'));
+    if (pending && !code){ const c = pending; pending = ''; enter(c); }
+    return s;
+  }, e => { opening = null; console.warn('Not connected:', e.message); setLink('off'); throw e; });
+}
+async function needOnline(){
+  if (link === 'wait') toast('Connecting…');
+  try { await connect(); } catch {}
+  if (online && link !== 'off') return store = online;
+  toast('No internet right now. You can play offline with bots.'); return null;
+}
+function openTable(c){
+  if (online) return enter(c);
+  if (code) goHome();
+  pending = c; app.dataset.view = ''; render(); connect().catch(() => {});
+}
+// A copy of the game stays on the phone, so it opens without internet next time.
+async function keepCopy(){
+  try { await navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }); await navigator.serviceWorker.ready; } catch {}
+  try { copy = await caches.match('./') ? 'yes' : 'no'; } catch { copy = 'no'; }
+  if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {});
+  if (!state) render();
+}
+function boot(){
+  store = solo; app.innerHTML = '';
+  pending = location.hash.slice(1).toUpperCase();
+  if (navigator.onLine === false) link = 'off';
+  render(); keepCopy(); connect().catch(() => {});
+  setTimeout(() => { if (link === 'wait') setLink('off'); }, 8000);
+  addEventListener('offline', () => { if (!state || isSolo()) setLink('off'); });
+  addEventListener('online', () => { if (online) return; cameBack = true; if (!code) location.reload(); });
 }
 async function create(){
-  const name = myName(); if (!name) return;
+  const name = myName(); if (!name || !await needOnline()) return;
   let c;
   try { do c = newCode(); while (!await store.create(c, E.newRoom(store.uid, name, get('rummy-face')))); }
   catch { return toast('Could not create a table. Check your Firebase setup.'); }
@@ -1324,6 +1387,7 @@ async function join(c){
   const name = myName(); if (!name) return;
   c = (c || '').toUpperCase().trim();
   if (c.length !== 5) return toast('Table codes have 5 letters or numbers.');
+  if (!await needOnline()) return;
   try { await store.update(c, s => E.apply(s, { type:'join', by:store.uid, name, face:get('rummy-face') })); if (c !== code) enter(c); }
   catch (e){ toast(e.message); }
 }
@@ -1404,13 +1468,15 @@ function cardHTML(id, wild, attrs = ''){
 const nameField = () => `<label for="name">Your name</label><input id="name" maxlength="16" autocomplete="given-name" value="${esc($('name')?.value ?? get('rummy-name') ?? '')}">${facePicker()}`;
 const ownerName = () => esc(state.players.find(p => p.id === E.hostId(state))?.name || 'the table owner');
 function homeView(){
-  const back = get('rummy-table');
-  return `<h1>Rummy and Me</h1><p class="muted">Traditional and Bangalore rummy for 2 to 8 players. Version 4.5, updated Dec 28, 5:22 PM</p>
-  ${store.online ? '' : '<p class="panel muted">Practice mode: online play is not set up yet, so you can only play against bots on this phone.</p>'}
-  ${back ? `<p class="row"><button data-do="back">Go back to table ${esc(back)}</button></p>` : ''}
-  <div class="panel">${nameField()}<p class="row"><button data-do="create">Create a table</button></p></div>
-  <div class="panel"><b>Have an invite?</b><label for="code">Table code</label><input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+  const back = get('rummy-table'), off = link === 'off';
+  const friends = `${back ? `<p class="row"><button class="${off ? 'alt' : ''}" data-do="back">Go back to table ${esc(back)}</button></p>` : ''}
+  <div class="panel">${nameField()}<p class="row"><button class="${off ? 'alt' : ''}" data-do="create">Create a table</button></p></div>
+  <div class="panel"><b>Have an invite?</b><label for="code">Table code</label><input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc($('code')?.value || '')}">
   <p class="row"><button class="alt" data-do="join">Join table</button></p></div>`;
+  return `<h1>Rummy and Me</h1><p class="muted">Traditional and Bangalore rummy for 2 to 8 players. Version 4.5, updated Dec 28, 6:01 PM</p>
+  ${online && !online.online ? '<p class="panel muted">Practice mode: online play is not set up yet, so you can only play against bots on this phone.</p>' : ''}
+  ${off ? `<div class="panel offnote" role="status"><p><b>No internet right now.</b> ${pending ? `Table ${esc(pending)} opens when you are connected again. ` : ''}You can still play offline with bots.</p><button class="alt" data-do="retry">Try again</button></div>${soloPanel()}${friends}` : friends + soloPanel()}
+  <div class="panel" id="rules"><b>Rules and how to play</b><p class="row"><button class="alt" data-do="howto" data-v="traditional">Traditional</button><button class="alt" data-do="howto" data-v="bangalore">Bangalore</button></p></div>`;
 }
 // Someone who opened an invite link but has no seat yet.
 function invitedView(){
@@ -1431,7 +1497,7 @@ const inviteBox = () => `<div class="row"><div><div class="muted">Table code</di
 function seatsView(asking){
   const owner = E.hostId(state), mine = owner === store.uid, people = E.seated(state), empty = E.MAX_PLAYERS - people.length, waiting = state.waiting || [], who = castOf();
   const row = p => {
-    const tag = p.id === owner ? ' <small>Table owner</small>' : p.out ? ' <small>Out</small>' : '';
+    const tag = p.id === owner && !isSolo() ? ' <small>Table owner</small>' : p.out ? ' <small>Out</small>' : '';
     const name = `${mug(who[p.id])}<span>${esc(p.name)}${p.id === store.uid ? ' (you)' : ''}${tag}</span>`;
     if (!mine || p.id === store.uid) return `<li>${name}${p.bot ? `<small>${LEVEL[p.bot]}</small>` : ''}</li>`;
     if (p.bot) return `<li>${name}<select id="lv-${p.id}" data-bot="${p.id}" aria-label="${esc(p.name)} difficulty">${levels(p.bot)}</select><button class="alt" data-do="remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`;
@@ -1460,10 +1526,10 @@ function tableSheet(){
   const owner = E.hostId(state) === store.uid;
   $('sheet').innerHTML = `<div class="sheethead">${tab('table', 'Table')}${tab('points', 'Points')}${tab('log', 'Card log')}<button class="alt close" data-do="closeTable" aria-label="Close">✕</button></div>` + (
     sheetPage === 'points' ? pointsView() : sheetPage === 'log' ? (trackView() || '<p class="muted">No cards discarded yet.</p>') + logView()
-    : `${owner && state.phase !== 'lobby' ? '<p class="row"><button class="alt" data-do="restart">Restart game</button><button class="alt" data-do="endGame">End game</button></p>' : ''}${owner && state.phase !== 'lobby' && state.phase !== 'over' ? seatsView(true) + addView() + seatsView() : inviteBox() + seatsView()}<div class="panel">${facePicker()}</div>${owner && state.phase !== 'lobby' ? `<div class="panel">${clockPick()}</div>` : ''}${sizeView()}${motionView()}
+    : `${owner && state.phase !== 'lobby' ? '<p class="row"><button class="alt" data-do="restart">Restart game</button><button class="alt" data-do="endGame">End game</button></p>' : ''}${owner && state.phase !== 'lobby' && state.phase !== 'over' ? seatsView(true) + addView() + seatsView() : (isSolo() ? '' : inviteBox()) + seatsView()}<div class="panel">${facePicker()}</div>${owner && state.phase !== 'lobby' ? `<div class="panel">${clockPick()}</div>` : ''}${sizeView()}${motionView()}
     <div class="panel muted"><b>Playing</b><br>Tap cards to select them. A green edge marks a finished group. Slide a group left or right to move it. Matched left keeps every finished group at the left. Discard and Declare appears once you hold a pure sequence, grouped or not. To use it, pick a card, then select the one you are discarding.</div>
-    <p class="row"><button class="alt" data-do="mainPage">Main page</button><button class="alt" data-do="leave">Leave table</button></p>
-    <p class="muted">Main page keeps your seat, so you can come back.</p>`);
+    <p class="row"><button class="alt" data-do="mainPage">Main page</button>${isSolo() ? '' : '<button class="alt" data-do="leave">Leave table</button>'}</p>
+    <p class="muted">${isSolo() ? 'This game is saved on your phone, so you can come back to it.' : 'Main page keeps your seat, so you can come back.'}</p>`);
   $('extras').hidden = sheetPage !== 'table';
 }
 // The clock works the same in every game type. Before the start anyone can set it; after that, the table owner.
@@ -1472,19 +1538,97 @@ const clockPick = () => { const now = state.settings.timer || 0; return `<label 
 // Rules most tables never touch stay folded away. Remembered only while the page is open, so it starts closed every time.
 let advancedOpen = false;
 const ruleBox = (k, text) => `<label class="check"><input type="checkbox" data-set="${k}" ${state.settings[k] ? 'checked' : ''}> ${text}</label>`;
-app.addEventListener('toggle', e => { if (e.target.matches?.('.advanced')) advancedOpen = e.target.open; }, true);
-function lobbyView(){
-  const st = state.settings;
-  return `<h1>Rummy and Me</h1>${inviteBox()}${seatsView()}<div class="panel">${facePicker()}</div>${motionView()}
-  <div class="panel"><b>Table rules</b> <span class="muted">Anyone can change these before the start.</span>
-   <label for="variant">Game type</label><select id="variant" data-set="variant"><option value="traditional" ${st.variant !== 'bangalore' ? 'selected' : ''}>Traditional Rummy</option><option value="bangalore" ${st.variant === 'bangalore' ? 'selected' : ''}>Bangalore Rummy (hidden joker)</option></select>
-   ${clockPick()}
+app.addEventListener('toggle', e => { if (e.target.matches?.('.each')) botsOpen = e.target.open; else if (e.target.matches?.('.advanced')) advancedOpen = e.target.open; }, true);
+const moreRules = st => `${clockPick()}
    <label for="decks">Decks</label><select id="decks" data-set="decks">${[2,3,4].map(n => `<option ${n === st.decks ? 'selected' : ''} value="${n}">${n} decks</option>`).join('')}</select>
    ${st.decks >= 3 ? ruleBox('tenali', 'Allow Tenali (identical triples count as a pure sequence)') : ''}
    ${ruleBox('rejoin', 'Players who are out can rejoin')}
    <details class="advanced" ${advancedOpen ? 'open' : ''}><summary><b>Advanced configuration</b><span class="muted">Points, Free Scoot and printed jokers</span></summary>
     <div class="grid">${FIELDS.map(([k, l]) => `<div><label for="f-${k}">${l}</label><input id="f-${k}" data-set="${k}" type="number" inputmode="numeric" value="${st[k]}"></div>`).join('')}</div>
-    ${ruleBox('freeScoot', 'Allow Free Scoot (0 points with 3 pairs of identical cards, first pass only)')}</details></div>
+    ${ruleBox('freeScoot', 'Allow Free Scoot (0 points with 3 pairs of identical cards, first pass only)')}</details>`;
+
+/* ---------- rules and how to play, opened from the main page ---------- */
+let howto = '', homeY = 0;
+function howtoView(){
+  const b = howto === 'bangalore', d = E.DEFAULTS;
+  const list = rows => `<ul>${rows.filter(Boolean).map(r => `<li>${r}</li>`).join('')}</ul>`;
+  const part = (title, ...body) => `<div class="panel"><h2>${title}</h2>${body.join('')}</div>`;
+  const show = (cards, name, text) => `<div class="show"><div class="cards">${cards.map(c => cardHTML(c, 7)).join('')}</div><p><b>${name}</b><br>${text}</p></div>`;
+  const points = rows => `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  return `<div class="howto"><h1>How to play</h1>
+  <div class="solo"><div class="chips" role="group" aria-label="Game type">${[['traditional', 'Traditional'], ['bangalore', 'Bangalore']].map(([v, n]) => `<button class="alt" data-do="howto" data-v="${v}" aria-pressed="${howto === v}">${n}</button>`).join('')}</div></div>
+  <p class="muted">${b ? 'Bangalore rummy has the same rules and points as Traditional, but the joker is hidden until you earn it.' : 'In Traditional rummy, everyone sees the joker from the start.'}</p>
+  ${part('The goal', `<p>Be the first to put all 13 of your cards into groups. You need at least <b>two sequences</b>, and one of them must be <b>pure</b>.</p><p>If you don't win a round, you get points, and points are bad. At ${d.outAt} points you are out. The last player left wins the game.</p>`)}
+  ${part('The groups', show(['H4.0','H5.0','H6.0'], 'Pure sequence', '3 or more cards in a row, same suit, no joker. You must have one.'),
+    show(['S9.0','J.0.0','S11.0'], 'Sequence', 'The same, but jokers can fill the gaps.'),
+    show(['H12.0','S12.0','C12.0'], 'Set', '3 or 4 of the same card, like three queens, all in different suits. Jokers can fill in.'),
+    show(['D8.0','D8.1','D8.2'], 'Tenali', 'Three identical cards, without a joker. It counts as a pure sequence. You need 3 or 4 decks.'),
+    '<p>An ace goes before 2 or after K. <span class="nb">A 2 3</span> and <span class="nb">Q K A</span> are fine, but <span class="nb">K A 2</span> is not.</p>')}
+  ${part('Jokers', list(['<b>Printed jokers:</b> each deck has 2. They always work as jokers.',
+      b ? '<b>Number jokers:</b> one card is chosen each round, and every card with its number is a joker. It stays face down until you reveal it.'
+        : '<b>Number jokers:</b> one card is turned up each round, and every card with its number is a joker. If it is a 7, all the 7s are jokers. They have a star.',
+      'If the chosen card is a printed joker, the 2s are the number jokers.', 'A number joker can also be used as its own number, so a pure sequence stays pure.']))}
+  ${b ? part('Revealing the joker', list(['First get a pure sequence or a Tenali.', 'At the start of your turn, before you pick a card, tap <b>Reveal Joker</b>. If the card you pick completes your pure sequence, reveal on your next turn.',
+      'Each player reveals for themselves. The others only see that you have done it.', 'Until you reveal it, number jokers are normal cards for you. Printed jokers work right away.', 'You can declare without revealing, but then only printed jokers count.'])) : ''}
+  ${part('Your turn', '<ol><li>Pick one card, from the closed deck or the top of the discard pile.</li><li>Tap the card you don\'t want, then tap <b>Discard card</b>.</li></ol>',
+    list(['You can discard the card you just picked.', 'A different player starts each round, going around the table.', 'If the clock is on and your time runs out, a card is drawn and a random card is discarded for you.']))}
+  ${part('Jokers from the discard pile', list(b ? ['You can pick up any joker.', 'A printed joker works right away.', 'A number joker works once you have revealed the joker.']
+      : ['<b>Printed joker:</b> you can pick it up and use it as a joker.', '<b>Number joker another player discarded:</b> for you it is only a normal card.', '<b>Number joker as the first open card of the round:</b> it works as a joker.']))}
+  ${part('Winning a round', list(['When your cards are ready, pick a card, tap the extra one, then tap <b>Discard and Declare</b>.', `If something is missing, it is a wrong declaration. You get ${d.wrong} points and sit out the round.`, 'If everyone else has scooted, the last player left wins the round.']))}
+  ${part('Scoot: leaving a round early', '<p>If your cards are bad, you can scoot at the start of your turn, before you pick a card.</p>', points([['First scoot, before your first pick', d.firstDrop], ['Middle scoot, any later turn', d.middleDrop], ['Free Scoot', 0]]),
+    '<p><b>Free Scoot</b> needs 3 pairs of identical cards, like two 5♥, two 9♣ and two K♦. It is only for the first pass, before your first pick. It is on when you play with 2 decks.</p>')}
+  ${part('Points at the end of a round', '<p>Only the cards that are not in a group count.</p>', points([['Winner', 0], ['A, K, Q, J, 10', '10 each'], ['2 to 9', 'Their number'], ['Jokers', 0],
+      ...(b ? [['Number jokers, if you never revealed', 'Their number']] : []), ['No pure sequence, or no second sequence', d.max], ['The most you can get in a round', d.max], ['Out of the game at', d.outAt]]))}
+  ${part('On the screen', list(['Tap cards, then <b>Group selected</b>, to keep them together. A green edge means the group is finished.', 'Slide a group left or right to move it.', '<b>Live points</b> shows what your cards would cost if someone won now.',
+      '<b>Card log</b> shows who picked up and discarded each card. <b>Points</b> shows the scores.', '<b>AI Assist</b> suggests your next move.']))}
+  <p class="muted">These are the usual rules. Points, decks and the clock can be changed before a game starts.</p>
+  <p class="row startbar"><button class="go" data-do="howtoBack">Back to main page</button></p></div>`;
+}
+
+/* ---------- playing offline: you against bots, on this phone ---------- */
+const PLAYS = { veryEasy:'Mostly discards at random.', easy:'Often discards carelessly.', medium:'Keeps its points low, but never uses the discard pile.', hard:'Plays to win, with some slips.', veryHard:'Plays its best on every turn.' };
+function soloPanel(){
+  const r = solo.room(), going = r && ['playing', 'handOver'].includes(r.phase);
+  return `<div class="panel" id="solo"><b>Play offline</b><p class="muted">You against bots on this phone. No internet needed.${{ yes:' <span class="ready">✓ Saved on this phone.</span>', no:' Not saved on this phone yet: open the game once from your Home Screen while you have internet.' }[copy] || ''}</p>
+  <p class="row">${going ? `<button data-do="soloBack">Continue round ${r.handNo}</button><button class="alt" data-do="soloNew">New game</button>` : `<button class="${link === 'off' ? '' : 'alt'}" data-do="soloNew">Play with bots</button>`}</p></div>`;
+}
+let botsOpen = false;
+const soloLevel = () => { const l = state.players.filter(p => p.bot).map(p => p.bot); return l.every(x => x === l[0]) ? l[0] : ''; };
+function soloView(){
+  const st = state.settings, level = soloLevel(), who = castOf();
+  const pick = (title, set, now, list) => `<div class="pick"><span class="lab">${title}</span><div class="chips" role="group" aria-label="${title}">${list.map(([v, name]) => `<button class="alt" data-do="${set}" data-v="${v}" aria-pressed="${now === v}">${name}</button>`).join('')}</div></div>`;
+  return `<h1>Play offline</h1><p class="muted">You against bots, on this phone. No internet needed.</p>
+  <div class="panel solo">${pick('Game', 'soloGame', st.variant, [['traditional', 'Traditional'], ['bangalore', 'Bangalore']])}
+   <p class="muted">${st.variant === 'bangalore' ? 'The joker stays hidden until you show a pure sequence.' : 'Everyone sees the joker from the start.'}</p>
+   ${pick('Players, with you', 'soloCount', state.players.length, [2,3,4,5,6,7,8].map(n => [n, n]))}
+   ${pick('Bot difficulty', 'soloLevel', level, E.BOT_LEVELS.map(l => [l, LEVEL[l]]))}
+   <p class="muted">${level ? PLAYS[level] : 'Mixed: each bot has its own level.'}</p>
+   <details class="advanced each" ${botsOpen ? 'open' : ''}><summary><b>Set each bot</b><span class="muted">Mix easy and hard bots</span></summary>
+    <ul class="seats">${state.players.filter(p => p.bot).map(p => `<li>${mug(who[p.id])}<span>${esc(p.name)}</span><select id="lv-${p.id}" data-bot="${p.id}" aria-label="${esc(p.name)} difficulty">${levels(p.bot)}</select></li>`).join('')}</ul></details></div>
+  <div class="panel"><b>Rules</b>${moreRules(st)}</div><div class="panel">${facePicker()}</div>${motionView()}
+  <p class="row startbar"><button class="go" data-do="start">Start game</button><button class="alt" data-do="mainPage">Main page</button></p>`;
+}
+// Opens the set-up page with the choices from last time, or 3 medium bots the first time.
+function newSolo(){
+  const name = $('name')?.value.trim() || get('rummy-name') || 'You', me = { by:solo.uid }, face = get('rummy-face');
+  let s = solo.room();
+  try {
+    if (s && s.phase !== 'lobby') s = E.apply(s, { type:'endGame', ...me });
+    if (s && face) s = E.apply(s, { type:'face', face, ...me });
+    if (s) s.players.find(p => p.id === solo.uid).name = name;
+  } catch { s = null; }
+  if (!s){ s = E.newRoom(solo.uid, name, face); for (let i = 0; i < 3; i++) s = E.apply(s, { type:'addBot', level:botLevel, ...me }); }
+  if (get('rummy-assist') === SOLO) put('rummy-assist', '');
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(`rummy-groups-${SOLO}-`)) localStorage.removeItem(k); } catch {}
+  solo.save(s); botsOpen = false; enter(SOLO, solo); scrollTo(0, 0);
+}
+function changeSolo(change){ store.update(code, change).catch(e => toast(e.message)); }
+function lobbyView(){
+  const st = state.settings;
+  return `<h1>Rummy and Me</h1>${inviteBox()}${seatsView()}<div class="panel">${facePicker()}</div>${motionView()}
+  <div class="panel"><b>Table rules</b> <span class="muted">Anyone can change these before the start.</span>
+   <label for="variant">Game type</label><select id="variant" data-set="variant"><option value="traditional" ${st.variant !== 'bangalore' ? 'selected' : ''}>Traditional Rummy</option><option value="bangalore" ${st.variant === 'bangalore' ? 'selected' : ''}>Bangalore Rummy (hidden joker)</option></select>
+   ${moreRules(st)}</div>
   <p class="row startbar"><button class="go" data-do="start" ${E.seated(state).length < 2 ? 'disabled' : ''}>Start game</button><button class="alt" data-do="leave">Leave table</button></p>`;
 }
 
@@ -1816,12 +1960,12 @@ function askBanner(){
 function addView(){
   const empty = emptySeats(), gone = empty ? state.gone || [] : [];
   return `${gone.map(g => `<div class="panel asking"><b>${esc(g.name)} left the table</b><p class="muted">A bot can take the seat, with the same score${state.phase === 'playing' && state.hand.seats.includes(g.id) ? ' and cards' : ''}.</p><p class="row"><button data-do="fillGone" data-id="${esc(g.id)}">Fill with a bot</button><button class="alt" data-do="forgetGone" data-id="${esc(g.id)}">Leave it empty</button></p></div>`).join('')}
-  <div class="panel" id="addplayer"><b>Add a player</b><p class="muted">${empty ? `${empty} empty seat${empty === 1 ? '' : 's'}. New players are dealt in from the next round, level with the highest score.` : 'All 8 seats are taken. A person you invite can take over a bot\'s seat, with its score and cards.'}</p>
+  ${isSolo() ? (empty ? '<div class="panel" id="addplayer"><b>Add a bot</b><p class="muted">Dealt in from the next round, level with the highest score.</p>' : '<div hidden>') : `<div class="panel" id="addplayer"><b>Add a player</b><p class="muted">${empty ? `${empty} empty seat${empty === 1 ? '' : 's'}. New players are dealt in from the next round, level with the highest score.` : 'All 8 seats are taken. A person you invite can take over a bot\'s seat, with its score and cards.'}</p>
    <div class="row"><div><div class="muted">Table code</div><div class="code">${code}</div></div><button data-do="share">Invite a person</button></div>
-   <p class="muted">They open the link and tap Ask to join. You then tap Let in.</p>
-   ${empty ? `<label for="newbot">Or a bot</label><div class="addbot"><select id="newbot">${levels(botLevel)}</select><button data-do="addBot">Add a bot</button>${empty > 1 ? '<button class="alt" data-do="fillBots">Fill all</button>' : ''}</div>` : ''}</div>`;
+   <p class="muted">They open the link and tap Ask to join. You then tap Let in.</p>`}
+   ${empty ? `<label for="newbot">${isSolo() ? 'Difficulty' : 'Or a bot'}</label><div class="addbot"><select id="newbot">${levels(botLevel)}</select><button data-do="addBot">Add a bot</button>${empty > 1 ? '<button class="alt" data-do="fillBots">Fill all</button>' : ''}</div>` : ''}</div>`;
 }
-const showAdd = () => { $('addbtn').hidden = !(mySeat() && ['playing', 'handOver'].includes(state.phase) && runsTable() && emptySeats()); };
+const showAdd = () => { $('addbtn').hidden = !(mySeat() && ['playing', 'handOver'].includes(state.phase) && runsTable() && emptySeats()) || isSolo(); };
 const logView = () => `<div class="panel muted"><b>Table news</b><br>${state.log.slice(-4).map(esc).join('<br>')}</div>`;
 
 const eliminated = '<div class="panel gameover out" role="alert"><h2>Game Over</h2><p>You have been Eliminated.</p></div>';
@@ -1833,7 +1977,7 @@ function resultView(){
   return `${me?.out ? eliminated : ''}<div class="panel gameover" role="status"><h2>End of Round ${state.handNo}</h2>
     <p>Round winner: <b>${roundWinner}</b></p>${over ? `<p>Game winner: <b>${esc(r.champName || '')}</b></p>` : ''}</div>
 <p class="row">${over ? '<button data-do="newGame">Play again</button>' : '<button data-do="next">Deal next round</button>'}
-  ${!over && runsTable() && emptySeats() ? '<button class="alt" data-do="table">Add a player</button>' : ''}
+  ${!over && !isSolo() && runsTable() && emptySeats() ? '<button class="alt" data-do="table">Add a player</button>' : ''}
   ${!over && me?.out && state.settings.rejoin ? '<button class="alt" data-do="rejoin">Rejoin</button>' : ''}</p>
     <p class="muted">Cumulative points</p>${scoreStrip()}
   ${r.rows.map(x => `<div class="panel"><b>${esc(x.name)}</b>: ${x.why}${x.hidden ? ' · Joker not revealed' : ''}${x.out ? ' · Out' : ''}
@@ -2297,17 +2441,17 @@ function render(){
   }
   if (!joined){
     // Redraw only when something here changed, so a name being typed isn't lost.
-    const view = !state ? 'home' : 'invited' + JSON.stringify([state.players.map(p => p.name + p.left), state.phase, state.waiting, state.blocked]);
+    const view = !state ? (pending && link === 'wait' ? 'opening' : howto ? 'howto-' + howto : JSON.stringify(['home', link, pending, copy, online?.online, solo.room()?.phase])) : 'invited' + JSON.stringify([state.players.map(p => p.name + p.left), state.phase, state.waiting, state.blocked]);
     if (app.dataset.view === view) return;
     const typing = document.activeElement?.id;
-    app.innerHTML = state ? invitedView() : homeView();
+    app.innerHTML = state ? invitedView() : view === 'opening' ? 'Loading…' : howto ? howtoView() : homeView();
     app.dataset.view = view;
-    if (typing === 'name') $('name')?.focus();
+    if (typing === 'name' || typing === 'code') $(typing)?.focus();
     return;
   }
   app.dataset.view = ''; showAdd();
   const keepY = scrollY; holdFidgets();
-  app.innerHTML = state.phase === 'lobby' ? lobbyView() + pointsView() : askBanner() + (state.phase === 'playing' ? playView() : resultView());
+  app.innerHTML = state.phase === 'lobby' ? (isSolo() ? soloView() : lobbyView()) + pointsView() : askBanner() + (state.phase === 'playing' ? playView() : resultView());
   tableSheet();
   if (joined){ placeTable(); layoutFan(); applyDeal(); animateMove(before, last, pos); glide(pos); hideFlying(); clock(); assist(); }
   if (state.phase === 'playing' && scrollY !== keepY) scrollTo(0, keepY);      // redrawing must not jump the page
@@ -2360,10 +2504,21 @@ const actions = {
     if (navigator.share){ try { return await navigator.share({ title:'Rummy and Me', text, url }); } catch (e){ if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Invite copied. Paste it in a message.'); } catch { toast(`Send them this code: ${code}`); }
   },
-  back: () => enter(get('rummy-table')), home: () => goHome(),
+  back: async () => { if (await needOnline()) enter(get('rummy-table')); }, home: () => goHome(), retry: () => location.reload(),
+  howto: b => { if (!howto) homeY = scrollY; howto = b.dataset.v; render(); scrollTo(0, 0); }, howtoBack: () => { howto = ''; render(); scrollTo(0, homeY); },
+  soloBack: () => enter(SOLO, solo),
+  soloNew: () => ['playing', 'handOver'].includes(solo.room()?.phase) ? ask('Start a new offline game? The one you are playing ends.', newSolo) : newSolo(),
+  soloGame: b => act('settings', { patch: { variant: b.dataset.v } }),
+  soloLevel: b => { botLevel = b.dataset.v; put('rummy-bots', botLevel); changeSolo(s => s.players.filter(p => p.bot).reduce((t, p) => E.apply(t, { type:'setBot', by:store.uid, id:p.id, level:botLevel }), s)); },
+  soloCount: b => changeSolo(s => {
+    const level = soloLevel() || botLevel;
+    while (s.players.length < +b.dataset.v) s = E.apply(s, { type:'addBot', by:store.uid, level });
+    while (s.players.length > +b.dataset.v) s = E.apply(s, { type:'remove', by:store.uid, id:s.players[s.players.length - 1].id });
+    return s;
+  }),
   joinHere: () => join(code), cancelJoin: () => act('cancelJoin'),
   table: () => openSheet('table'), sheet: b => openSheet(b.dataset.page), mainPage: () => goHome(),
-  endGame: () => ask('End this game for everyone and go back to the settings? Scores are cleared.', () => { $('table').hidden = true; act('endGame'); }),
+  endGame: () => ask(`End this game${isSolo() ? '' : ' for everyone'} and go back to the settings? Scores are cleared.`, () => { $('table').hidden = true; act('endGame'); }),
   closeTable: () => { $('table').hidden = true; },
   admit: b => act('admit', { id: b.dataset.id, seat: $('seat-' + b.dataset.id).value }),
   decline: b => act('decline', { id: b.dataset.id }), letIn: b => act('admit', { id: b.dataset.id, seat:'' }),
@@ -2371,7 +2526,7 @@ const actions = {
   fillBots: () => act('addBot', { level: $('newbot').value, fill: true }),
   remove: b => confirmSeat('remove', b.dataset.id),
   logWho: b => { logWho = b.dataset.id; sheetKey = ''; tableSheet(); },
-  restart: () => ask('Restart the game for everyone? All scores go back to 0 and round 1 is dealt again, with the same players and rules.', () => { $('table').hidden = true; act('restart'); }),
+  restart: () => ask(`Restart the game${isSolo() ? '' : ' for everyone'}? All scores go back to 0 and round 1 is dealt again, with the same players and rules.`, () => { $('table').hidden = true; act('restart'); }),
   start: () => act('start'),
   addBot: () => act('addBot', { level: $('newbot').value }),
   leave: () => {
@@ -2440,10 +2595,11 @@ function changed(e){
   const v = e.target.type === 'checkbox' ? e.target.checked : k === 'variant' ? e.target.value : parseInt(e.target.value, 10);
   act('settings', { patch: { [k]: v } });
 }
+app.addEventListener('input', e => { if (e.target.id === 'name') put('rummy-name', e.target.value.trim()); });
 for (const el of [app, $('table')]){ el.addEventListener('click', clicked); el.addEventListener('change', changed); }
 for (const [id, page] of [['tablebtn', 'table'], ['pointsbtn', 'points'], ['logbtn', 'log'], ['addbtn', 'table']]) $(id).addEventListener('click', () => openSheet(page));
 $('table').addEventListener('click', e => { if (e.target === $('table')) actions.closeTable(); });
-addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (c && c !== code) enter(c); });
+addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (c && c !== code) openTable(c); });
 
 // Keep the screen on during a round, so the timer and bots don't stall. Not every phone allows it.
 let awake = null;
@@ -2456,16 +2612,7 @@ async function keepAwake(on){
 
 setInterval(() => { if (state?.phase === 'playing' && Date.now() - idleSince > 90000) render(); }, 5000);
 
-try {
-  store = await openStore();
-  store.status?.(ok => { $('net').hidden = ok; });
-  app.innerHTML = '';
-  const c = location.hash.slice(1).toUpperCase();
-  if (c) enter(c); else render();
-} catch (e){
-  app.textContent = 'Could not connect. Check the settings in config.js and your Firebase setup.';
-  console.error(e);
-}
+boot();
 </script>
 </body>
 </html>
