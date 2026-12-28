@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Indian Rummy</title>
-<meta name="apple-mobile-web-app-title" content="Rummy">
+<title>Rummy and Me</title>
+<meta name="apple-mobile-web-app-title" content="Rummy and Me">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1c1315">
 <meta name="description" content="Play Traditional or Bangalore rummy with friends and bots.">
-<meta property="og:title" content="Join my rummy table">
+<meta property="og:title" content="Join my table on Rummy and Me">
 <meta property="og:description" content="Tap to play Indian rummy together. No app or account needed.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -1259,7 +1259,7 @@ const nameField = () => `<label for="name">Your name</label><input id="name" max
 const ownerName = () => esc(state.players.find(p => p.id === E.hostId(state))?.name || 'the table owner');
 function homeView(){
   const back = get('rummy-table');
-  return `<h1>Indian Rummy</h1><p class="muted">Traditional and Bangalore rummy for 2 to 8 players. Version 4.0</p>
+  return `<h1>Rummy and Me</h1><p class="muted">Traditional and Bangalore rummy for 2 to 8 players. Version 4.0</p>
   ${store.online ? '' : '<p class="panel muted">Practice mode: online play is not set up yet, so you can only play against bots on this phone.</p>'}
   ${back ? `<p class="row"><button data-do="back">Go back to table ${esc(back)}</button></p>` : ''}
   <div class="panel">${nameField()}<p class="row"><button data-do="create">Create a table</button></p></div>
@@ -1323,7 +1323,7 @@ const clockPick = () => { const now = state.settings.timer || 0; return `<label 
    ${now ? '<p class="muted" style="margin:6px 0">When time runs out, a card is drawn and a random card is discarded for that player.</p>' : ''}`; };
 function lobbyView(){
   const st = state.settings;
-  return `<h1>Indian Rummy</h1>${inviteBox()}${seatsView()}<div class="panel">${facePicker()}</div>${motionView()}
+  return `<h1>Rummy and Me</h1>${inviteBox()}${seatsView()}<div class="panel">${facePicker()}</div>${motionView()}
   <div class="panel"><b>Table rules</b> <span class="muted">Anyone can change these before the start.</span>
    <label for="variant">Game type</label><select id="variant" data-set="variant"><option value="traditional" ${st.variant !== 'bangalore' ? 'selected' : ''}>Traditional Rummy</option><option value="bangalore" ${st.variant === 'bangalore' ? 'selected' : ''}>Bangalore Rummy (hidden joker)</option></select>
    ${clockPick()}
@@ -1999,8 +1999,8 @@ function confirmSeat(type, id){
 const actions = {
   create, join: () => join($('code').value),
   share: async () => {
-    const url = location.href.split('#')[0] + '#' + code, text = `Join my rummy table. Table code: ${code}`;
-    if (navigator.share){ try { return await navigator.share({ title:'Indian Rummy', text, url }); } catch (e){ if (e.name === 'AbortError') return; } }
+    const url = location.href.split('#')[0] + '#' + code, text = `Join my table on Rummy and Me. Table code: ${code}`;
+    if (navigator.share){ try { return await navigator.share({ title:'Rummy and Me', text, url }); } catch (e){ if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Invite copied. Paste it in a message.'); } catch { toast(`Send them this code: ${code}`); }
   },
   back: () => enter(get('rummy-table')), home: () => goHome(),
