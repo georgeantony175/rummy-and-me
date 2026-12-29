@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+dist
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+ios/App/Pods
+ios/App/build
+ios/DerivedData
+*.log
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

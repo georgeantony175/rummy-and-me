@@ -1,0 +1,28 @@
+services:
+  web:
+    build:
+      context: .
+      target: web
+    working_dir: /app
+    ports:
+      - "${PORT:-5173}:5173"
+    volumes:
+      - .:/app
+      - rummy_node_modules:/app/node_modules
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+
+  android:
+    profiles: ["android"]
+    build:
+      context: .
+      target: android
+    working_dir: /app/android
+    volumes:
+      - .:/app
+      - rummy_node_modules:/app/node_modules
+      - rummy_gradle_cache:/root/.gradle
+    command: ./gradlew assembleDebug --no-daemon
+
+volumes:
+  rummy_node_modules:
+  rummy_gradle_cache:
