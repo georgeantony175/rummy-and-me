@@ -1,0 +1,29 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# Android build artifacts & local config
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+android/.idea/
+android/*.iml
+android/app/*.iml
+android/.cxx/
+
+# iOS build artifacts & local config
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/App.xcodeproj/xcuserdata/
+ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Keystores & signing secrets
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

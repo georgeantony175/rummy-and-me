@@ -1,0 +1,19 @@
+{
+  "appId": "com.tesarsoft.rummyandme",
+  "appName": "Rummy and Me",
+  "webDir": "dist",
+  "backgroundColor": "#1c1315",
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#1c1315",
+      "launchAutoHide": true,
+      "launchShowDuration": 1200,
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#1c1315",
+      "overlaysWebView": false
+    }
+  }
+}
