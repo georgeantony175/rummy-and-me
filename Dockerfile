@@ -15,8 +15,8 @@ ENV ANDROID_SDK_ROOT=/opt/android-sdk
 ENV PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
 
 ARG CMDLINE_TOOLS_VERSION=13114758
-ARG ANDROID_COMPILE_SDK=37
-ARG ANDROID_BUILD_TOOLS=36.1.0
+ARG ANDROID_COMPILE_SDK=37.0
+ARG ANDROID_BUILD_TOOLS=37.0.0
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl unzip ca-certificates \
